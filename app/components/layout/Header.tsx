@@ -170,7 +170,7 @@ export default function Header() {
       transition: {
         duration: 0.8,
         staggerChildren: 0.15,
-        ease: [0.22, 1, 0.36, 1],
+        ease: [0.22, 1, 0.36, 1] as any,
       },
     },
   };
@@ -182,7 +182,7 @@ export default function Header() {
       y: 0,
       transition: {
         duration: 0.5,
-        ease: [0.22, 1, 0.36, 1],
+        ease: [0.22, 1, 0.36, 1] as any,
       },
     },
   };
@@ -193,7 +193,7 @@ export default function Header() {
       x: "100%",
       transition: {
         duration: 0.4,
-        ease: [0.22, 1, 0.36, 1],
+        ease: [0.22, 1, 0.36, 1] as any,
       },
     },
     open: {
@@ -201,7 +201,7 @@ export default function Header() {
       x: 0,
       transition: {
         duration: 0.4,
-        ease: [0.22, 1, 0.36, 1],
+        ease: [0.22, 1, 0.36, 1] as any,
       },
     },
   };
@@ -214,7 +214,7 @@ export default function Header() {
       scale: 1,
       transition: {
         duration: 0.3,
-        ease: [0.22, 1, 0.36, 1],
+        ease: [0.22, 1, 0.36, 1] as any,
         staggerChildren: 0.08,
       },
     },
@@ -224,7 +224,7 @@ export default function Header() {
       scale: 0.95,
       transition: {
         duration: 0.25,
-        ease: [0.22, 1, 0.36, 1],
+        ease: [0.22, 1, 0.36, 1] as any,
       },
     },
   };
@@ -475,7 +475,7 @@ export default function Header() {
                                       className={`block rounded-xl m-1 p-5 transition-all duration-400 hover:scale-[1.02] group/item relative overflow-hidden border ${
                                         "purity" in child && child.purity
                                           ? `hover:bg-gradient-to-r hover:${getPurityColor(
-                                              child.purity
+                                              child.purity as string
                                             )} border-transparent hover:border-emerald-500/20`
                                           : "hover:bg-emerald-500/10 border-transparent hover:border-emerald-500/20"
                                       }`}
@@ -493,7 +493,7 @@ export default function Header() {
                                             child.status && (
                                               <div className="absolute -top-1 -right-1">
                                                 {getStatusIndicator(
-                                                  child.status
+                                                  child.status as string
                                                 )}
                                               </div>
                                             )}
@@ -507,10 +507,17 @@ export default function Header() {
                                                 child.purity && (
                                                   <span
                                                     className={`text-xs px-3 py-1 rounded-full font-medium border ${
-                                                      child.purity ===
-                                                      "verified"
+                                                      (
+                                                        child as {
+                                                          purity: string;
+                                                        }
+                                                      ).purity === "verified"
                                                         ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-                                                        : child.purity ===
+                                                        : (
+                                                            child as {
+                                                              purity: string;
+                                                            }
+                                                          ).purity ===
                                                           "certified"
                                                         ? "bg-blue-500/20 text-blue-300 border-blue-500/30"
                                                         : "bg-purple-500/20 text-purple-300 border-purple-500/30"
@@ -608,7 +615,7 @@ export default function Header() {
             {/* Uncomment below if Clerk is installed and configured */}
 
             <SignedOut>
-              <SignInButton>
+              <SignInButton forceRedirectUrl="/anon-auth">
                 <motion.button
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
@@ -733,10 +740,14 @@ export default function Header() {
                                             child.purity && (
                                               <span
                                                 className={`text-xs px-2 py-1 rounded-full font-medium ${
-                                                  child.purity === "verified"
+                                                  (child as { purity: string })
+                                                    .purity === "verified"
                                                     ? "bg-emerald-500/20 text-emerald-300"
-                                                    : child.purity ===
-                                                      "certified"
+                                                    : (
+                                                        child as {
+                                                          purity: string;
+                                                        }
+                                                      ).purity === "certified"
                                                     ? "bg-blue-500/20 text-blue-300"
                                                     : "bg-purple-500/20 text-purple-300"
                                                 }`}
@@ -799,7 +810,7 @@ export default function Header() {
 
                 <div className="mt-4">
                   <SignedOut>
-                    <SignInButton>
+                    <SignInButton forceRedirectUrl="/anon-auth">
                       <motion.button
                         whileHover={{ scale: 1.03, y: -2 }}
                         whileTap={{ scale: 0.97 }}

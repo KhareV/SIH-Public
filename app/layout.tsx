@@ -32,8 +32,8 @@ export default function RootLayout({
       >
         <ClerkProvider
           publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
-          afterSignInUrl="/anon-auth"
-          afterSignUpUrl="/anon-auth"
+          afterSignInUrl="http://localhost:3000/anon-auth"
+          afterSignUpUrl="http://localhost:3000/anon-auth"
         >
           <ClientAnonAadhaarProvider>
             <AuthWrapper>{children}</AuthWrapper>

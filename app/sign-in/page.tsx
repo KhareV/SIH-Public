@@ -16,7 +16,7 @@ export default function SignInPage() {
         <SignIn
           routing="hash"
           signUpUrl="/sign-up"
-          afterSignInUrl="/onboarding"
+          afterSignInUrl="/anon-auth"
           appearance={{
             elements: {
               rootBox: "w-full",

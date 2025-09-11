@@ -54,9 +54,6 @@
 }
 
 /* Custom global styles */
-* {
-  cursor: none;
-}
 
 body {
   @apply font-sans bg-gray-900 text-gray-200 overflow-x-hidden;
