@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, Variants } from "framer-motion";
 import {
   ChevronDown,
   ExternalLink,
@@ -229,7 +229,7 @@ export default function Header() {
     },
   };
 
-  const dropdownItemVariants = {
+  const dropdownItemVariants: Variants = {
     hidden: { opacity: 0, x: -8 },
     visible: {
       opacity: 1,
@@ -241,7 +241,7 @@ export default function Header() {
     },
   };
 
-  const leafVariants = {
+  const leafVariants: Variants = {
     float: {
       y: [0, -8, 0],
       rotate: [0, 5, -5, 0],
@@ -253,7 +253,7 @@ export default function Header() {
     },
   };
 
-  const blockchainVariants = {
+  const blockchainVariants: Variants = {
     pulse: (index: number) => ({
       scale: blockchainPulse === index ? 1.3 : 1,
       opacity: blockchainPulse === index ? 1 : 0.6,
