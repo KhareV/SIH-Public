@@ -37,7 +37,6 @@ import {
   Wind,
 } from "lucide-react";
 import Layout from "../components/layout/Layout";
-import herbBatchesData from "../../public/data/herb-batches-data.json";
 
 // Type definitions
 interface HerbBatch {
@@ -580,36 +579,50 @@ const HerbBatchCard = ({
 };
 
 const HerbBatchesDashboard = () => {
-  const [selectedBatch, setSelectedBatch] = useState<HerbBatch>(
-    herbBatchesData.herbBatches[0] as unknown as HerbBatch
-  );
+  const [herbBatchesData, setHerbBatchesData] = useState<any>(null);
+  const [selectedBatch, setSelectedBatch] = useState<HerbBatch | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterLevel, setFilterLevel] = useState("all");
   const [sortBy, setSortBy] = useState("purityScore");
-  const [realTimeData, setRealTimeData] = useState<RealTimeData>(
-    herbBatchesData.realTimeGardenData as RealTimeData
-  );
+  const [realTimeData, setRealTimeData] = useState<RealTimeData | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const res = await fetch("/api/herb-batches");
+      const data = await res.json();
+      setHerbBatchesData(data[0]);
+      setSelectedBatch(data[0].herbBatches[0]);
+      setRealTimeData(data[0].realTimeGardenData);
+    };
+    fetchData();
+  }, []);
 
   // Real-time data updates
   useEffect(() => {
+    if (!realTimeData) return;
     const interval = setInterval(() => {
-      setRealTimeData((prev: RealTimeData) => ({
-        ...prev,
-        totalHerbBatches: prev.totalHerbBatches + Math.floor(Math.random() * 3),
-        qualityTestsToday:
-          prev.qualityTestsToday + (Math.random() > 0.7 ? 1 : 0),
-        avgPurityScore: Math.max(
-          90,
-          Math.min(99, prev.avgPurityScore + (Math.random() - 0.5) * 0.5)
-        ),
-      }));
+      setRealTimeData((prev: RealTimeData | null) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          totalHerbBatches:
+            prev.totalHerbBatches + Math.floor(Math.random() * 3),
+          qualityTestsToday:
+            prev.qualityTestsToday + (Math.random() > 0.7 ? 1 : 0),
+          avgPurityScore: Math.max(
+            90,
+            Math.min(99, prev.avgPurityScore + (Math.random() - 0.5) * 0.5)
+          ),
+        };
+      });
     }, 8000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [realTimeData]);
 
   // Filtered and sorted batches
   const processedBatches = useMemo(() => {
+    if (!herbBatchesData) return [];
     let filtered = (
       herbBatchesData.herbBatches as unknown as HerbBatch[]
     ).filter(
@@ -630,7 +643,17 @@ const HerbBatchesDashboard = () => {
       if (sortBy === "age") return b.batchAge - a.batchAge;
       return 0;
     });
-  }, [searchTerm, filterLevel, sortBy]);
+  }, [searchTerm, filterLevel, sortBy, herbBatchesData]);
+
+  if (!herbBatchesData || !realTimeData || !selectedBatch) {
+    return (
+      <Layout>
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-900/10 to-slate-900 text-white flex items-center justify-center">
+          <div className="text-2xl">Loading...</div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

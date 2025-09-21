@@ -1,482 +1,390 @@
-import Link from "next/link";
-import Image from "next/image";
-import { motion } from "framer-motion";
+import React from "react";
 import {
-  FaTwitter,
-  FaLinkedinIn,
-  FaFacebookF,
-  FaInstagram,
-  FaEnvelope,
-  FaGithub,
-} from "react-icons/fa";
-import {
-  Heart,
-  Activity,
-  Brain,
+  Leaf,
+  TreePine,
+  Flower2,
   Shield,
-  Stethoscope,
+  Database,
   Users,
   Clock,
   User,
-  Database,
-  Bell,
   Award,
   Globe,
   FileText,
+  Heart,
+  Activity,
+  Brain,
+  Target,
+  Zap,
+  CheckCircle2,
+  BarChart3,
+  Sun,
+  Droplets,
+  Wind,
+  Gauge,
+  Sparkles,
+  Github,
+  Twitter,
+  Linkedin,
+  Instagram,
+  Mail,
+  Facebook,
 } from "lucide-react";
 
-export default function MedicalFooter() {
+export default function OushadhiChainFooter() {
   const currentYear = new Date().getFullYear();
-  const currentDateTime = "2025-09-06 18:53:14";
+  const currentDateTime = "2025-09-13 18:45:22";
   const currentUser = "vkhare2909";
 
   return (
     <footer className="relative z-10 mt-20">
-      {/* Medical Gradient Background */}
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-900/95 via-slate-800/80 to-transparent -z-10" />
+      {/* Natural Gradient Background */}
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-emerald-900/60 to-transparent -z-10" />
 
-      {/* Medical Cross Patterns */}
-      <div className="absolute left-0 bottom-0 h-40 w-40 opacity-5 -z-5">
+      {/* Ayurvedic Plant Patterns */}
+      <div className="absolute left-0 bottom-0 h-48 w-48 opacity-10 -z-5">
         <svg viewBox="0 0 100 100" width="100%" height="100%">
           <path
-            d="M40,10 L60,10 L60,40 L90,40 L90,60 L60,60 L60,90 L40,90 L40,60 L10,60 L10,40 L40,40 Z"
-            fill="#EF4444"
+            d="M50,90 Q30,70 20,50 Q30,30 50,10 Q70,30 80,50 Q70,70 50,90 Z"
+            fill="#10B981"
+            opacity="0.1"
           />
           <path
-            d="M30,25 Q40,20 50,25"
-            stroke="#3B82F6"
+            d="M50,10 Q45,25 40,40 Q50,45 60,40 Q55,25 50,10"
+            stroke="#059669"
             strokeWidth="2"
             fill="none"
           />
+          <circle cx="50" cy="50" r="3" fill="#16A085" />
           <path
-            d="M35,15 Q45,20 55,15"
-            stroke="#3B82F6"
-            strokeWidth="2"
+            d="M35,60 Q45,55 55,60 Q65,65 75,70"
+            stroke="#27AE60"
+            strokeWidth="1.5"
             fill="none"
           />
         </svg>
       </div>
 
-      <div className="absolute right-0 bottom-0 h-40 w-40 opacity-5 -z-5">
+      <div className="absolute right-0 bottom-0 h-48 w-48 opacity-10 -z-5">
         <svg viewBox="0 0 100 100" width="100%" height="100%">
-          <circle
-            cx="50"
-            cy="50"
-            r="30"
-            fill="none"
-            stroke="#8B5CF6"
-            strokeWidth="3"
-          />
           <path
-            d="M35,50 Q45,40 55,50 T75,50"
-            stroke="#10B981"
+            d="M50,20 L50,80 M30,40 Q50,35 70,40 M25,60 Q50,55 75,60"
+            stroke="#059669"
             strokeWidth="2"
             fill="none"
           />
-          <path d="M50,35 L50,65" stroke="#F59E0B" strokeWidth="2" />
+          <circle cx="50" cy="25" r="5" fill="#10B981" opacity="0.3" />
+          <circle cx="35" cy="45" r="3" fill="#16A085" opacity="0.4" />
+          <circle cx="65" cy="45" r="3" fill="#16A085" opacity="0.4" />
+          <circle cx="30" cy="65" r="2" fill="#27AE60" opacity="0.5" />
+          <circle cx="70" cy="65" r="2" fill="#27AE60" opacity="0.5" />
         </svg>
       </div>
 
-      {/* Floating Medical Particles */}
+      {/* Floating Ayurvedic Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none -z-5">
-        {[...Array(8)].map((_, i) => (
+        {[...Array(12)].map((_, i) => (
           <div
             key={i}
-            className="absolute animate-pulse opacity-[0.03]"
+            className="absolute animate-pulse opacity-5"
             style={{
-              left: `${10 + Math.random() * 80}%`,
-              top: `${10 + Math.random() * 80}%`,
-              animationDelay: `${Math.random() * 3}s`,
-              animationDuration: `${4 + Math.random() * 2}s`,
+              left: `${5 + Math.random() * 90}%`,
+              top: `${5 + Math.random() * 90}%`,
+              animationDelay: `${Math.random() * 4}s`,
+              animationDuration: `${5 + Math.random() * 3}s`,
             }}
           >
-            {i % 4 === 0 && <Heart className="w-8 h-8 text-red-400" />}
-            {i % 4 === 1 && <Activity className="w-6 h-6 text-blue-400" />}
-            {i % 4 === 2 && <Brain className="w-7 h-7 text-purple-400" />}
-            {i % 4 === 3 && <Stethoscope className="w-6 h-6 text-cyan-400" />}
+            {i % 6 === 0 && <Leaf className="w-8 h-8 text-emerald-400" />}
+            {i % 6 === 1 && <TreePine className="w-7 h-7 text-green-400" />}
+            {i % 6 === 2 && <Flower2 className="w-9 h-9 text-teal-400" />}
+            {i % 6 === 3 && <Sun className="w-6 h-6 text-emerald-500" />}
+            {i % 6 === 4 && <Droplets className="w-8 h-8 text-green-500" />}
+            {i % 6 === 5 && <Wind className="w-7 h-7 text-teal-500" />}
           </div>
         ))}
       </div>
 
-      <motion.div
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        transition={{ duration: 0.8 }}
-        viewport={{ once: true }}
-        className="container mx-auto px-6 pt-20 pb-8"
-      >
+      <div className="container mx-auto px-6 pt-20 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
           {/* Company Info */}
           <div className="space-y-6">
-            <Link href="/" className="flex items-center space-x-3 group">
+            <div className="flex items-center space-x-3 group cursor-pointer">
               <div className="relative">
-                <Heart className="text-red-500 h-8 w-8 group-hover:animate-pulse transition-all duration-300" />
-                <div className="absolute -inset-1 bg-red-500/20 rounded-full blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                <Leaf className="text-emerald-500 h-10 w-10 group-hover:animate-pulse transition-all duration-300" />
+                <div className="absolute -inset-1 bg-emerald-500/20 rounded-full blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-green-400 animate-pulse" />
               </div>
               <span
-                className="text-2xl font-bold bg-gradient-to-r from-red-400 via-blue-400 to-purple-400 bg-clip-text text-transparent"
+                className="text-2xl font-bold bg-gradient-to-r from-emerald-400 via-green-400 to-teal-400 bg-clip-text text-transparent"
                 style={{
                   backgroundSize: "200% 200%",
-                  animation: "gradient-shift 3s ease infinite",
                 }}
               >
-                MedAI Predict
+                OushadhiChain
               </span>
-            </Link>
+            </div>
 
             <p className="text-slate-400 text-sm leading-relaxed">
-              Revolutionary AI-powered clinical intelligence platform that
-              predicts patient deterioration 90 days in advance, enabling
-              proactive healthcare interventions and saving lives through
-              predictive analytics.
+              Revolutionary blockchain-powered platform connecting Ayurvedic
+              farmers, preserving traditional knowledge, and ensuring authentic
+              medicinal herbs through transparent supply chain verification and
+              sustainable farming practices.
             </p>
 
             <div className="flex items-center space-x-4">
-              <motion.a
-                whileHover={{ y: -4, scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                href="https://twitter.com/medaipredict"
-                className="text-slate-400 hover:text-[#1DA1F2] transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50"
-                aria-label="Twitter"
-              >
-                <FaTwitter size={20} />
-              </motion.a>
-              <motion.a
-                whileHover={{ y: -4, scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                href="https://linkedin.com/company/medaipredict"
-                className="text-slate-400 hover:text-[#0A66C2] transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50"
-                aria-label="LinkedIn"
-              >
-                <FaLinkedinIn size={20} />
-              </motion.a>
-              <motion.a
-                whileHover={{ y: -4, scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                href="https://github.com/vkhare2909/MedWE"
-                className="text-slate-400 hover:text-white transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50"
-                aria-label="GitHub Repository"
-              >
-                <FaGithub size={20} />
-              </motion.a>
-              <motion.a
-                whileHover={{ y: -4, scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                href="#"
-                className="text-slate-400 hover:text-[#E1306C] transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50"
-                aria-label="Instagram"
-              >
-                <FaInstagram size={20} />
-              </motion.a>
-              <motion.a
-                whileHover={{ y: -4, scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                href="mailto:contact@medaipredict.com"
-                className="text-slate-400 hover:text-red-400 transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50"
-                aria-label="Email"
-              >
-                <FaEnvelope size={20} />
-              </motion.a>
+              <div className="text-slate-400 hover:text-blue-400 transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50 cursor-pointer">
+                <Twitter size={20} />
+              </div>
+              <div className="text-slate-400 hover:text-blue-600 transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50 cursor-pointer">
+                <Linkedin size={20} />
+              </div>
+              <div className="text-slate-400 hover:text-white transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50 cursor-pointer">
+                <Github size={20} />
+              </div>
+              <div className="text-slate-400 hover:text-pink-400 transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50 cursor-pointer">
+                <Instagram size={20} />
+              </div>
+              <div className="text-slate-400 hover:text-emerald-400 transition-all duration-300 p-2 rounded-lg hover:bg-slate-800/50 cursor-pointer">
+                <Mail size={20} />
+              </div>
             </div>
 
-            {/* Clinical Certifications */}
-            <div className="flex items-center gap-3 pt-4">
+            {/* Certifications & Standards */}
+            <div className="flex flex-wrap items-center gap-3 pt-4">
+              <div className="flex items-center gap-2 px-3 py-1 bg-emerald-600/20 rounded-full border border-emerald-600/30">
+                <Shield className="w-3 h-3 text-emerald-400" />
+                <span className="text-xs text-emerald-400 font-semibold">
+                  AYUSH Certified
+                </span>
+              </div>
               <div className="flex items-center gap-2 px-3 py-1 bg-green-600/20 rounded-full border border-green-600/30">
-                <Shield className="w-3 h-3 text-green-400" />
+                <Leaf className="w-3 h-3 text-green-400" />
                 <span className="text-xs text-green-400 font-semibold">
-                  HIPAA
+                  Organic
                 </span>
               </div>
-              <div className="flex items-center gap-2 px-3 py-1 bg-blue-600/20 rounded-full border border-blue-600/30">
-                <Award className="w-3 h-3 text-blue-400" />
-                <span className="text-xs text-blue-400 font-semibold">FDA</span>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1 bg-purple-600/20 rounded-full border border-purple-600/30">
-                <Database className="w-3 h-3 text-purple-400" />
-                <span className="text-xs text-purple-400 font-semibold">
-                  SOC2
+              <div className="flex items-center gap-2 px-3 py-1 bg-teal-600/20 rounded-full border border-teal-600/30">
+                <Database className="w-3 h-3 text-teal-400" />
+                <span className="text-xs text-teal-400 font-semibold">
+                  Blockchain Verified
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Clinical Services */}
+          {/* Ayurvedic Solutions */}
           <div>
             <h3 className="text-lg font-bold mb-6 text-white flex items-center gap-2">
-              <Brain className="w-5 h-5 text-purple-400" />
-              Clinical AI Services
+              <TreePine className="w-5 h-5 text-emerald-400" />
+              Ayurvedic Solutions
             </h3>
             <ul className="space-y-3">
               <li>
-                <Link
-                  href="/risk-prediction"
-                  className="text-slate-400 hover:text-red-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
-                  <Heart className="w-4 h-4" />
-                  90-Day Risk Prediction
-                </Link>
+                <div className="text-slate-400 hover:text-emerald-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
+                  <Flower2 className="w-4 h-4" />
+                  Herb Marketplace
+                </div>
               </li>
               <li>
-                <Link
-                  href="/vital-monitoring"
-                  className="text-slate-400 hover:text-blue-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
-                  <Activity className="w-4 h-4" />
-                  Real-Time Monitoring
-                </Link>
+                <div className="text-slate-400 hover:text-green-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
+                  <Users className="w-4 h-4" />
+                  Farmer Network
+                </div>
               </li>
               <li>
-                <Link
-                  href="/clinical-decision-support"
-                  className="text-slate-400 hover:text-purple-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
-                  <Stethoscope className="w-4 h-4" />
-                  Decision Support
-                </Link>
+                <div className="text-slate-400 hover:text-teal-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Quality Verification
+                </div>
               </li>
               <li>
-                <Link
-                  href="/predictive-analytics"
-                  className="text-slate-400 hover:text-green-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
+                <div className="text-slate-400 hover:text-emerald-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
+                  <BarChart3 className="w-4 h-4" />
+                  Supply Chain Tracking
+                </div>
+              </li>
+              <li>
+                <div className="text-slate-400 hover:text-green-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
                   <Brain className="w-4 h-4" />
-                  Predictive Analytics
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/care-coordination"
-                  className="text-slate-400 hover:text-cyan-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
-                  <Users className="w-4 h-4" />
-                  Care Coordination
-                </Link>
+                  Traditional Knowledge
+                </div>
               </li>
             </ul>
           </div>
 
-          {/* Healthcare Organization */}
+          {/* Blockchain & Technology */}
           <div>
             <h3 className="text-lg font-bold mb-6 text-white flex items-center gap-2">
-              <Shield className="w-5 h-5 text-green-400" />
-              Healthcare Solutions
+              <Database className="w-5 h-5 text-teal-400" />
+              Blockchain Platform
             </h3>
             <ul className="space-y-3">
               <li>
-                <Link
-                  href="/about"
-                  className="text-slate-400 hover:text-blue-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
+                <div className="text-slate-400 hover:text-teal-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
                   <Globe className="w-4 h-4" />
-                  About MedAI
-                </Link>
+                  Blockchain Explorer
+                </div>
               </li>
               <li>
-                <Link
-                  href="/clinical-outcomes"
-                  className="text-slate-400 hover:text-green-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
-                  <Award className="w-4 h-4" />
-                  Clinical Outcomes
-                </Link>
+                <div className="text-slate-400 hover:text-emerald-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
+                  <Zap className="w-4 h-4" />
+                  Smart Contracts
+                </div>
               </li>
               <li>
-                <Link
-                  href="/research"
-                  className="text-slate-400 hover:text-purple-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
+                <div className="text-slate-400 hover:text-green-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
+                  <Activity className="w-4 h-4" />
+                  Analytics Dashboard
+                </div>
+              </li>
+              <li>
+                <div className="text-slate-400 hover:text-teal-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
                   <FileText className="w-4 h-4" />
-                  Research & Studies
-                </Link>
+                  API Documentation
+                </div>
               </li>
               <li>
-                <Link
-                  href="/healthcare-blog"
-                  className="text-slate-400 hover:text-cyan-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
-                  <Bell className="w-4 h-4" />
-                  Healthcare Blog
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/partnerships"
-                  className="text-slate-400 hover:text-yellow-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
-                  <Users className="w-4 h-4" />
-                  Hospital Partnerships
-                </Link>
+                <div className="text-slate-400 hover:text-emerald-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
+                  <Target className="w-4 h-4" />
+                  Developer Tools
+                </div>
               </li>
             </ul>
           </div>
 
-          {/* Support & Compliance */}
+          {/* Sustainability & Support */}
           <div>
             <h3 className="text-lg font-bold mb-6 text-white flex items-center gap-2">
-              <Stethoscope className="w-5 h-5 text-cyan-400" />
-              Clinical Support
+              <Sun className="w-5 h-5 text-green-400" />
+              Sustainability & Support
             </h3>
             <ul className="space-y-3">
               <li>
-                <Link
-                  href="/clinical-support"
-                  className="text-slate-400 hover:text-red-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
+                <div className="text-slate-400 hover:text-green-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
+                  <Leaf className="w-4 h-4" />
+                  Sustainable Farming
+                </div>
+              </li>
+              <li>
+                <div className="text-slate-400 hover:text-emerald-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
+                  <Wind className="w-4 h-4" />
+                  Carbon Credits
+                </div>
+              </li>
+              <li>
+                <div className="text-slate-400 hover:text-teal-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
                   <Heart className="w-4 h-4" />
-                  24/7 Clinical Support
-                </Link>
+                  Farmer Support
+                </div>
               </li>
               <li>
-                <Link
-                  href="/training"
-                  className="text-slate-400 hover:text-blue-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
+                <div className="text-slate-400 hover:text-green-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
                   <Users className="w-4 h-4" />
-                  Healthcare Training
-                </Link>
+                  Community Guidelines
+                </div>
               </li>
               <li>
-                <Link
-                  href="/privacy-healthcare"
-                  className="text-slate-400 hover:text-green-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
+                <div className="text-slate-400 hover:text-emerald-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30 cursor-pointer">
                   <Shield className="w-4 h-4" />
-                  HIPAA Privacy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/terms-clinical"
-                  className="text-slate-400 hover:text-purple-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
-                  <FileText className="w-4 h-4" />
-                  Clinical Terms
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/clinical-faq"
-                  className="text-slate-400 hover:text-cyan-400 transition-colors duration-300 flex items-center gap-2 p-2 rounded-lg hover:bg-slate-800/30"
-                >
-                  <Bell className="w-4 h-4" />
-                  Clinical FAQ
-                </Link>
+                  Help Center
+                </div>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Medical Institutions Grid */}
+        {/* Partner Organizations Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
-          <Link
-            href="/institutions/hospitals"
-            className="flex items-center justify-center py-3 px-4 bg-slate-800/50 backdrop-blur-sm rounded-xl text-sm text-slate-300 hover:bg-red-900/20 hover:text-white hover:border-red-600/30 transition-all duration-300 border border-transparent group"
-          >
-            <Heart className="w-4 h-4 mr-2 text-red-400 group-hover:animate-pulse" />
-            Major Hospitals
-          </Link>
-          <Link
-            href="/institutions/clinics"
-            className="flex items-center justify-center py-3 px-4 bg-slate-800/50 backdrop-blur-sm rounded-xl text-sm text-slate-300 hover:bg-blue-900/20 hover:text-white hover:border-blue-600/30 transition-all duration-300 border border-transparent group"
-          >
-            <Stethoscope className="w-4 h-4 mr-2 text-blue-400" />
-            Specialty Clinics
-          </Link>
-          <Link
-            href="/institutions/health-systems"
-            className="flex items-center justify-center py-3 px-4 bg-slate-800/50 backdrop-blur-sm rounded-xl text-sm text-slate-300 hover:bg-purple-900/20 hover:text-white hover:border-purple-600/30 transition-all duration-300 border border-transparent group"
-          >
-            <Brain className="w-4 h-4 mr-2 text-purple-400" />
-            Health Systems
-          </Link>
-          <Link
-            href="/institutions/research-centers"
-            className="flex items-center justify-center py-3 px-4 bg-slate-800/50 backdrop-blur-sm rounded-xl text-sm text-slate-300 hover:bg-green-900/20 hover:text-white hover:border-green-600/30 transition-all duration-300 border border-transparent group"
-          >
-            <Shield className="w-4 h-4 mr-2 text-green-400" />
-            Research Centers
-          </Link>
+          <div className="flex items-center justify-center py-3 px-4 bg-slate-800/50 backdrop-blur-sm rounded-xl text-sm text-slate-300 hover:bg-emerald-900/20 hover:text-white hover:border-emerald-600/30 transition-all duration-300 border border-transparent group cursor-pointer">
+            <Shield className="w-4 h-4 mr-2 text-emerald-400 group-hover:animate-pulse" />
+            AYUSH Ministry
+          </div>
+          <div className="flex items-center justify-center py-3 px-4 bg-slate-800/50 backdrop-blur-sm rounded-xl text-sm text-slate-300 hover:bg-green-900/20 hover:text-white hover:border-green-600/30 transition-all duration-300 border border-transparent group cursor-pointer">
+            <Leaf className="w-4 h-4 mr-2 text-green-400" />
+            Organic Boards
+          </div>
+          <div className="flex items-center justify-center py-3 px-4 bg-slate-800/50 backdrop-blur-sm rounded-xl text-sm text-slate-300 hover:bg-teal-900/20 hover:text-white hover:border-teal-600/30 transition-all duration-300 border border-transparent group cursor-pointer">
+            <Brain className="w-4 h-4 mr-2 text-teal-400" />
+            Research Institutes
+          </div>
+          <div className="flex items-center justify-center py-3 px-4 bg-slate-800/50 backdrop-blur-sm rounded-xl text-sm text-slate-300 hover:bg-emerald-900/20 hover:text-white hover:border-emerald-600/30 transition-all duration-300 border border-transparent group cursor-pointer">
+            <Users className="w-4 h-4 mr-2 text-emerald-400" />
+            Farmer Cooperatives
+          </div>
         </div>
 
         {/* Enhanced Footer Bottom */}
         <div className="border-t border-slate-800/50 pt-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="flex flex-col lg:flex-row items-center justify-between text-slate-500 text-sm gap-6"
-          >
+          <div className="flex flex-col lg:flex-row items-center justify-between text-slate-500 text-sm gap-6">
             <div className="flex items-center gap-4">
-              <p>&copy; {currentYear} MedAI Predict. All rights reserved.</p>
+              <p>&copy; {currentYear} OushadhiChain. All rights reserved.</p>
               <div className="hidden md:flex items-center gap-2 text-xs">
-                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-                <span className="text-green-400">System Operational</span>
+                <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
+                <span className="text-emerald-400">Network Live</span>
               </div>
             </div>
 
             {/* Enhanced System Status */}
             <div className="flex flex-wrap justify-center lg:justify-end gap-3">
               <div className="flex items-center gap-2 px-3 py-2 bg-slate-800/70 backdrop-blur-sm rounded-lg border border-slate-700/50">
-                <User className="w-3 h-3 text-blue-400" />
-                <span className="font-medium text-blue-400">User:</span>
-                <Link
-                  href="https://github.com/vkhare2909/MedWE"
-                  className="text-white hover:text-blue-400 transition-colors font-semibold"
-                >
+                <User className="w-3 h-3 text-emerald-400" />
+                <span className="font-medium text-emerald-400">User:</span>
+                <span className="text-white hover:text-emerald-400 transition-colors font-semibold cursor-pointer">
                   {currentUser}
-                </Link>
+                </span>
               </div>
               <div className="flex items-center gap-2 px-3 py-2 bg-slate-800/70 backdrop-blur-sm rounded-lg border border-slate-700/50">
-                <Clock className="w-3 h-3 text-purple-400" />
-                <span className="font-medium text-purple-400">UTC:</span>
+                <Clock className="w-3 h-3 text-teal-400" />
+                <span className="font-medium text-teal-400">IST:</span>
                 <span className="text-white font-mono">{currentDateTime}</span>
               </div>
               <div className="flex items-center gap-2 px-3 py-2 bg-slate-800/70 backdrop-blur-sm rounded-lg border border-slate-700/50">
                 <Database className="w-3 h-3 text-green-400" />
-                <span className="font-medium text-green-400">Status:</span>
-                <span className="text-green-400 font-semibold">Live</span>
+                <span className="font-medium text-green-400">Blockchain:</span>
+                <span className="text-green-400 font-semibold">Active</span>
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          {/* Clinical Excellence Badge */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
-            className="flex justify-center mt-8"
-          >
-            <div className="flex items-center px-6 py-3 rounded-2xl bg-gradient-to-r from-red-900/20 via-blue-900/20 to-purple-900/20 backdrop-blur-sm border border-blue-500/30 shadow-lg">
-              <Heart className="h-5 w-5 text-red-400 mr-3 animate-pulse" />
+          {/* Ayurvedic Heritage Badge */}
+          <div className="flex justify-center mt-8">
+            <div className="flex items-center px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-900/30 via-green-900/30 to-teal-900/30 backdrop-blur-sm border border-emerald-500/30 shadow-lg">
+              <TreePine className="h-5 w-5 text-emerald-400 mr-3 animate-pulse" />
               <span className="text-sm text-slate-300 font-medium">
-                Committed to Saving Lives Through AI
+                Preserving 5000 Years of Ayurvedic Wisdom
               </span>
-              <Brain className="h-5 w-5 text-purple-400 ml-3" />
+              <Leaf className="h-5 w-5 text-green-400 ml-3" />
             </div>
-          </motion.div>
+          </div>
 
-          {/* Repository & Development Info */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            transition={{ delay: 0.5, duration: 0.5 }}
-            className="flex justify-center mt-6"
-          >
-            <Link
-              href="https://github.com/vkhare2909/MedWE"
-              className="flex items-center px-4 py-2 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-blue-600/50 transition-all duration-300 group"
-            >
-              <FaGithub className="h-4 w-4 text-slate-400 group-hover:text-white mr-3" />
-              <span className="text-sm text-slate-400 group-hover:text-white">
-                MedWE Repository - Healthcare Innovation
+          {/* Network Stats & Repository Info */}
+          <div className="flex flex-col sm:flex-row justify-center items-center gap-6 mt-6">
+            <div className="flex items-center px-4 py-2 rounded-xl bg-slate-800/60 border border-slate-700/50">
+              <Gauge className="h-4 w-4 text-emerald-400 mr-3" />
+              <span className="text-sm text-slate-400">
+                <span className="text-emerald-400 font-semibold">2,847</span>{" "}
+                Active Farmers
               </span>
-              <div className="ml-2 w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-            </Link>
-          </motion.div>
+            </div>
+            <div className="flex items-center px-4 py-2 rounded-xl bg-slate-800/60 border border-slate-700/50">
+              <BarChart3 className="h-4 w-4 text-green-400 mr-3" />
+              <span className="text-sm text-slate-400">
+                <span className="text-green-400 font-semibold">15,392</span>{" "}
+                Verified Herbs
+              </span>
+            </div>
+            <div className="flex items-center px-4 py-2 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700/50 hover:border-emerald-600/50 transition-all duration-300 group cursor-pointer">
+              <Github className="h-4 w-4 text-slate-400 group-hover:text-white mr-3" />
+              <span className="text-sm text-slate-400 group-hover:text-white">
+                Open Source Project
+              </span>
+              <div className="ml-2 w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
+            </div>
+          </div>
         </div>
-      </motion.div>
+      </div>
 
-      <style jsx global>{`
+      <style jsx>{`
         @keyframes gradient-shift {
           0%,
           100% {
@@ -487,20 +395,14 @@ export default function MedicalFooter() {
           }
         }
 
-        @keyframes medical-pulse {
-          0%,
-          100% {
-            opacity: 0.3;
-            transform: scale(1);
-          }
-          50% {
-            opacity: 0.8;
-            transform: scale(1.05);
-          }
-        }
-
-        .medical-gradient {
-          background: linear-gradient(135deg, #ef4444, #3b82f6, #8b5cf6);
+        .ayurvedic-gradient {
+          background: linear-gradient(
+            135deg,
+            #10b981,
+            #059669,
+            #16a085,
+            #27ae60
+          );
           background-size: 200% 200%;
           animation: gradient-shift 4s ease infinite;
         }

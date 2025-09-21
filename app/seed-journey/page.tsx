@@ -86,7 +86,6 @@ import {
   CurlyBraces,
   Move3D,
 } from "lucide-react";
-import seedJourneyData from "../../public/data/seed-journey-data.json";
 
 // Doodle Art Components
 const DoodlePath = ({
@@ -416,11 +415,13 @@ const DoodleJourneyVisualization = ({
   selectedStage,
   onStageClick,
   currentJourney,
+  seedJourneyData,
 }: {
   stages: any[];
   selectedStage: number | null;
   onStageClick: (index: number) => void;
   currentJourney: any;
+  seedJourneyData: any;
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 1200, height: 900 });
@@ -864,11 +865,10 @@ const DoodleJourneyVisualization = ({
 };
 
 const EnhancedSeedJourneyPage = () => {
+  const [seedJourneyData, setSeedJourneyData] = useState<any>(null);
   const [selectedStage, setSelectedStage] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [selectedJourney, setSelectedJourney] = useState(
-    seedJourneyData.sampleJourneys[0]
-  );
+  const [selectedJourney, setSelectedJourney] = useState<any>(null);
   const [viewMode, setViewMode] = useState<
     "diagram" | "timeline" | "analytics"
   >("diagram");
@@ -880,8 +880,24 @@ const EnhancedSeedJourneyPage = () => {
   const isHeroInView = useInView(heroRef);
   const isDiagramInView = useInView(diagramRef);
 
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await fetch("/api/seed-journey");
+        const data = await response.json();
+        setSeedJourneyData(data[0]);
+        setSelectedJourney(data[0].sampleJourneys[0]);
+      } catch (error) {
+        console.error("Error fetching seed journey data:", error);
+      }
+    };
+
+    fetchData();
+  }, []);
+
   // Auto-play functionality
   useEffect(() => {
+    if (!seedJourneyData) return;
     let interval: NodeJS.Timeout;
     if (isPlaying) {
       interval = setInterval(() => {
@@ -892,7 +908,7 @@ const EnhancedSeedJourneyPage = () => {
       }, 4000);
     }
     return () => clearInterval(interval);
-  }, [isPlaying]);
+  }, [isPlaying, seedJourneyData]);
 
   // Handle stage selection
   const handleStageClick = useCallback((stageIndex: number) => {
@@ -925,6 +941,19 @@ const EnhancedSeedJourneyPage = () => {
     }
     return null;
   };
+
+  if (!seedJourneyData || !selectedJourney) {
+    return (
+      <Layout>
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-900/10 to-slate-900 text-white flex items-center justify-center">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold mb-4">Loading Journey Data...</h2>
+            <p className="text-slate-400">Please wait a moment.</p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -1229,6 +1258,7 @@ const EnhancedSeedJourneyPage = () => {
                     selectedStage={selectedStage}
                     onStageClick={handleStageClick}
                     currentJourney={selectedJourney}
+                    seedJourneyData={seedJourneyData}
                   />
                 </motion.div>
               )}
@@ -1311,7 +1341,7 @@ const EnhancedSeedJourneyPage = () => {
                                       className="text-center p-4 bg-slate-700/30 rounded-xl"
                                     >
                                       <div className="text-lg font-bold text-emerald-400">
-                                        {value}
+                                        {String(value)}
                                       </div>
                                       <div className="text-slate-400 text-xs capitalize">
                                         {key.replace(/([A-Z])/g, " $1").trim()}
@@ -1617,7 +1647,7 @@ const EnhancedSeedJourneyPage = () => {
                                   className="text-center p-3 bg-amber-500/10 rounded-xl"
                                 >
                                   <div className="text-lg font-bold text-amber-400">
-                                    {value}
+                                    {String(value)}
                                   </div>
                                   <div className="text-slate-400 text-xs capitalize">
                                     {key.replace(/([A-Z])/g, " $1").trim()}
@@ -1784,13 +1814,19 @@ const EnhancedSeedJourneyPage = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
                 <div>
                   <div className="text-3xl font-bold text-emerald-400 mb-2">
-                    {seedJourneyData.networkAnalytics.totalValueTransacted}
+                    {
+                      (seedJourneyData.networkAnalytics as any)
+                        .totalValueTransacted
+                    }
                   </div>
                   <div className="text-slate-400">Total Value Transacted</div>
                 </div>
                 <div>
                   <div className="text-3xl font-bold text-blue-400 mb-2">
-                    {seedJourneyData.networkAnalytics.averageJourneyTime}
+                    {
+                      (seedJourneyData.networkAnalytics as any)
+                        .averageJourneyTime
+                    }
                   </div>
                   <div className="text-slate-400">Average Journey Time</div>
                 </div>

@@ -75,7 +75,6 @@ import {
 } from "lucide-react";
 
 // Import data from JSON file
-import ayurvedicData from "../../public/data/ayurvedic-data.json";
 
 // Enhanced Botanical Icons mapping
 const BotanicalIcons = {
@@ -479,20 +478,38 @@ const FacilityButton = ({
 };
 
 const AyurvedicDashboard = () => {
-  const [selectedHerbBatch, setSelectedHerbBatch] = useState(
-    ayurvedicData.herbBatches[0]
-  );
+  const [ayurvedicData, setAyurvedicData] = useState<any>(null);
+  const [selectedHerbBatch, setSelectedHerbBatch] = useState<any>(null);
   const [activeView, setActiveView] = useState("dashboard");
   const [activeTab, setActiveTab] = useState("environment");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
   // Real-time data simulation
-  const [realTimeData, setRealTimeData] = useState(ayurvedicData.realTimeData);
+  const [realTimeData, setRealTimeData] = useState<any>(null);
 
   useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await fetch("/api/dashboard");
+        const data = await response.json();
+        setAyurvedicData(data[0]);
+        setSelectedHerbBatch(data[0].herbBatches[0]);
+        setRealTimeData(data[0].realTimeData);
+        setLoading(false);
+      } catch (error) {
+        console.error("Failed to fetch ayurvedic data", error);
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  useEffect(() => {
+    if (!realTimeData) return;
     const interval = setInterval(() => {
       setRealTimeData((prev: any) => ({
         ...prev,
@@ -511,7 +528,7 @@ const AyurvedicDashboard = () => {
     }, 6000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [realTimeData]);
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(event.target.value);
@@ -575,6 +592,36 @@ const AyurvedicDashboard = () => {
       },
     ];
   }, [selectedHerbBatch]);
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-emerald-900/10 to-slate-900 text-white">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold mb-4">Loading Dashboard...</h2>
+            <p className="text-lg text-slate-400">
+              Please wait while we fetch the latest data.
+            </p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!ayurvedicData) {
+    return (
+      <Layout>
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-emerald-900/10 to-slate-900 text-white">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold mb-4">Error</h2>
+            <p className="text-lg text-slate-400">
+              Could not load dashboard data.
+            </p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -1792,13 +1839,13 @@ const AyurvedicDashboard = () => {
               </div>
               <div className="flex items-center gap-3">
                 <a
-                  href="https://github.com/vkhare2909/OushadhiChainhain"
+                  href="https://github.com/vkhare2909/OushadhiChain"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-2"
                 >
                   <Database className="w-5 h-5" />
-                  OushadhiChainhainhainhainhainhainhain Repository
+                  OushadhiChain Repository
                 </a>
               </div>
             </div>

@@ -81,7 +81,6 @@ import {
   CloudRain,
   Gauge,
 } from "lucide-react";
-import farmerNetworkData from "../../public/data/farmer-network-data.json";
 
 // Custom tooltip for charts
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -124,26 +123,43 @@ const COLORS = [
 ];
 
 const FarmerNetworkPage = () => {
-  const [selectedFarmer, setSelectedFarmer] = useState(
-    farmerNetworkData.featuredFarmers[0]
-  );
+  const [farmerNetworkData, setFarmerNetworkData] = useState<any>(null);
+  const [selectedFarmer, setSelectedFarmer] = useState<any>(null);
   const [activeAnalytics, setActiveAnalytics] = useState("overview");
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [trailKey, setTrailKey] = useState(0);
-  const [realTimeStats, setRealTimeStats] = useState(
-    farmerNetworkData.networkStats
-  );
+  const [realTimeStats, setRealTimeStats] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedTimeframe, setSelectedTimeframe] = useState("monthly");
 
   const heroRef = useRef<HTMLDivElement>(null);
   const analyticsRef = useRef<HTMLDivElement>(null);
   const isAnalyticsInView = useInView(analyticsRef);
 
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await fetch("/api/farmer-network");
+        const data = await response.json();
+        setFarmerNetworkData(data[0]);
+        setSelectedFarmer(data[0].featuredFarmers[0]);
+        setRealTimeStats(data[0].networkStats);
+        setLoading(false);
+      } catch (error) {
+        console.error("Failed to fetch farmer network data", error);
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
   // Real-time stats updates
   useEffect(() => {
+    if (!realTimeStats) return;
     const interval = setInterval(() => {
-      setRealTimeStats((prev) => ({
+      setRealTimeStats((prev: any) => ({
         ...prev,
         totalFarmers: prev.totalFarmers + Math.floor(Math.random() * 3),
         blockchainTransactions:
@@ -153,7 +169,7 @@ const FarmerNetworkPage = () => {
     }, 8000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [realTimeStats]);
 
   const trailImages = [
     "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=300&h=300&fit=crop",
@@ -163,6 +179,38 @@ const FarmerNetworkPage = () => {
     "https://images.unsplash.com/photo-1583912267550-3e9754e6ea3c?w=300&h=300&fit=crop",
     "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=300&h=300&fit=crop",
   ];
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-emerald-900/10 to-slate-900 text-white">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold mb-4">
+              Loading Farmer Network...
+            </h2>
+            <p className="text-lg text-slate-400">
+              Please wait while we fetch the latest data.
+            </p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!farmerNetworkData) {
+    return (
+      <Layout>
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-emerald-900/10 to-slate-900 text-white">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold mb-4">Error</h2>
+            <p className="text-lg text-slate-400">
+              Could not load farmer network data.
+            </p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -1237,7 +1285,7 @@ const FarmerNetworkPage = () => {
                     <div className="grid grid-cols-2 gap-4 mb-8">
                       <div className="text-center p-6 bg-slate-700/30 rounded-2xl border border-emerald-500/20">
                         <div className="text-3xl font-bold text-emerald-400 mb-2">
-                          {selectedFarmer.location.area}
+                          {String(selectedFarmer.location.area)}
                         </div>
                         <div className="text-slate-300 text-sm">Farm Size</div>
                       </div>
@@ -1323,7 +1371,7 @@ const FarmerNetworkPage = () => {
                           className="text-center p-4 bg-green-500/10 rounded-2xl border border-green-500/20"
                         >
                           <div className="text-2xl font-bold text-green-400 mb-2">
-                            {value}
+                            {String(value)}
                           </div>
                           <div className="text-slate-300 text-sm capitalize">
                             {key.replace(/([A-Z])/g, " $1").trim()}
@@ -1360,7 +1408,7 @@ const FarmerNetworkPage = () => {
                           </div>
                           <div className="text-right">
                             <div className="text-2xl font-bold text-emerald-400">
-                              {crop.pricePerKg}
+                              {String(crop.pricePerKg)}
                             </div>
                             <div className="text-slate-400 text-sm">per kg</div>
                           </div>
@@ -1389,9 +1437,11 @@ const FarmerNetworkPage = () => {
                           </div>
                           <div className="text-center p-3 bg-slate-700/30 rounded-xl">
                             <div className="text-purple-400 font-semibold">
-                              {Object.values(crop).find(
-                                (val) =>
-                                  typeof val === "string" && val.includes("%")
+                              {String(
+                                Object.values(crop).find(
+                                  (val) =>
+                                    typeof val === "string" && val.includes("%")
+                                ) || ""
                               )}
                             </div>
                             <div className="text-slate-400">
@@ -1451,7 +1501,7 @@ const FarmerNetworkPage = () => {
                               {key.replace(/([A-Z])/g, " $1").trim()}
                             </span>
                             <span className="text-green-400 font-bold">
-                              {value}
+                              {String(value)}
                             </span>
                           </div>
                         )
@@ -1476,7 +1526,7 @@ const FarmerNetworkPage = () => {
                               {key.replace(/([A-Z])/g, " $1").trim()}
                             </span>
                             <span className="text-purple-400 font-bold">
-                              {value}
+                              {String(value)}
                             </span>
                           </div>
                         )
@@ -1754,7 +1804,7 @@ const FarmerNetworkPage = () => {
               <div className="mt-6 text-center">
                 <span className="text-slate-400">Powered by</span>
                 <span className="text-emerald-400 font-bold ml-2">
-                  OushadhiChainhain Blockchain Network
+                  OushadhiChain Blockchain Network
                 </span>
                 <span className="text-slate-400 mx-2">•</span>
                 <span className="text-blue-400 font-bold">

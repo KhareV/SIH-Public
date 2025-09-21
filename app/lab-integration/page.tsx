@@ -82,7 +82,6 @@ import {
   Monitor,
   FileText,
 } from "lucide-react";
-import labData from "../../public/data/lab-integration-data.json";
 
 // Custom tooltip for all charts
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -157,10 +156,11 @@ const COLORS = [
 ];
 
 const LabIntegrationPage = () => {
-  const [selectedLab, setSelectedLab] = useState(labData.connectedLabs[0]);
-  const [selectedTest, setSelectedTest] = useState(labData.realTimeTests[0]);
+  const [labData, setLabData] = useState<any>(null);
+  const [selectedLab, setSelectedLab] = useState<any>(null);
+  const [selectedTest, setSelectedTest] = useState<any>(null);
   const [activeView, setActiveView] = useState("overview");
-  const [realTimeData, setRealTimeData] = useState(labData.labNetworkOverview);
+  const [realTimeData, setRealTimeData] = useState<any>(null);
   const [trailKey, setTrailKey] = useState(0);
 
   const heroRef = useRef<HTMLDivElement>(null);
@@ -168,10 +168,29 @@ const LabIntegrationPage = () => {
   const isHeroInView = useInView(heroRef);
   const isLabsInView = useInView(labsRef);
 
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await fetch("/api/lab-integration");
+        const data = await response.json();
+        setLabData(data);
+        setSelectedLab(data.connectedLabs[0]);
+        setSelectedTest(data.realTimeTests[0]);
+        setRealTimeData(data.labNetworkOverview);
+      } catch (error) {
+        console.error("Failed to fetch lab integration data:", error);
+      }
+    };
+
+    fetchData();
+  }, []);
+
   // Real-time updates
   useEffect(() => {
+    if (!realTimeData) return;
+
     const interval = setInterval(() => {
-      setRealTimeData((prev) => ({
+      setRealTimeData((prev: any) => ({
         ...prev,
         dailyTests: prev.dailyTests + Math.floor(Math.random() * 5),
         activeLabs: prev.activeLabs + Math.floor(Math.random() * 2) - 1,
@@ -183,7 +202,7 @@ const LabIntegrationPage = () => {
     }, 8000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [realTimeData]);
 
   const trailImages = [
     "https://images.unsplash.com/photo-1583912267550-3e9754e6ea3c?w=300&h=300&fit=crop",
@@ -193,6 +212,20 @@ const LabIntegrationPage = () => {
     "https://images.unsplash.com/photo-1518152006812-edab29b069ac?w=300&h=300&fit=crop",
     "https://images.unsplash.com/photo-1616401784845-180882ba9ba8?w=300&h=300&fit=crop",
   ];
+
+  if (!labData) {
+    return (
+      <Layout>
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900/10 to-slate-900 text-white flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <h2 className="text-2xl font-bold">Loading Lab Data...</h2>
+            <p className="text-slate-400">Connecting to the network.</p>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -689,7 +722,7 @@ const LabIntegrationPage = () => {
                               className="text-center p-4 bg-amber-500/10 rounded-xl"
                             >
                               <div className="text-2xl font-bold text-amber-400 mb-1">
-                                {value}%
+                                {String(value)}%
                               </div>
                               <div className="text-slate-400 text-sm capitalize">
                                 {key.replace(/([A-Z])/g, " $1").trim()}
@@ -711,7 +744,7 @@ const LabIntegrationPage = () => {
                               </span>
                               <div className="flex items-center gap-3">
                                 <span className="text-amber-400 font-bold">
-                                  {value}%
+                                  {String(value)}%
                                 </span>
                                 <div className="h-2 bg-slate-700 rounded-full w-20">
                                   <div
@@ -1258,7 +1291,7 @@ const LabIntegrationPage = () => {
                                   {key.replace(/([A-Z])/g, " $1").trim()}:
                                 </span>
                                 <span className="text-green-400 font-bold">
-                                  {value}
+                                  {String(value)}
                                 </span>
                               </div>
                             ))}
@@ -1282,7 +1315,7 @@ const LabIntegrationPage = () => {
                                     {key.replace(/([A-Z])/g, " $1").trim()}:
                                   </span>
                                   <span className="text-purple-400 font-bold">
-                                    {value}
+                                    {String(value)}
                                   </span>
                                 </div>
                               )

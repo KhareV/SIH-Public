@@ -293,51 +293,6 @@ const AnonAadhaarAuth: React.FC<AnonAadhaarAuthProps> = ({
               </motion.div>
             )}
           </motion.div>
-
-          {/* Information Cards */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8 }}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mt-6 sm:mt-8 px-4 sm:px-0"
-          >
-            {[
-              {
-                icon: <Shield className="w-5 h-5 sm:w-6 sm:h-6" />,
-                title: "Anonymous",
-                description: "Your identity remains private",
-              },
-              {
-                icon: <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />,
-                title: "Verified",
-                description: "Government-issued ID verification",
-              },
-              {
-                icon: <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />,
-                title: "Secure",
-                description: "Zero-knowledge proof technology",
-              },
-            ].map((feature, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.0 + index * 0.1 }}
-                whileHover={{ scale: 1.02, y: -2 }}
-                className="text-center p-4 sm:p-6 bg-slate-800/50 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-slate-600/30 transition-all duration-200 hover:border-slate-500/50"
-              >
-                <div className="inline-flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 bg-blue-500/20 rounded-xl mb-3 sm:mb-4 text-blue-400">
-                  {feature.icon}
-                </div>
-                <h4 className="text-white font-semibold mb-2 text-sm sm:text-base">
-                  {feature.title}
-                </h4>
-                <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
-                  {feature.description}
-                </p>
-              </motion.div>
-            ))}
-          </motion.div>
         </div>
       </div>
     </Layout>

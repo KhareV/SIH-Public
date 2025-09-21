@@ -66,7 +66,7 @@ export default function Header() {
 
   // Ayurvedic botanical navigation structure
   const navigation = [
-    { name: "Garden Dashboard", href: "/" },
+    { name: "Garden Dashboard", href: "/dashboard" },
     { name: "Herb Batches", href: "/herb-batches" },
     {
       name: "Blockchain Trace",
