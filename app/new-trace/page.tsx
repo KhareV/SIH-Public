@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence, useInView } from "framer-motion";
+import { useUser } from "@clerk/nextjs";
 import Layout from "../components/layout/Layout";
 import BlurText from "../components/ui/BlurText";
 import TextPressure from "../components/ui/TextPressure";
@@ -80,6 +81,9 @@ import {
   Trash2,
   Copy,
   ExternalLink,
+  X,
+  Mail,
+  Send,
 } from "lucide-react";
 import traceData from "../../public/data/new-trace-data.json";
 
@@ -144,6 +148,12 @@ const COLORS = [
   "#EC4899",
 ];
 
+// Get current date and time
+const getCurrentDateTime = () => {
+  const now = new Date();
+  return now.toISOString().replace("T", " ").substring(0, 19);
+};
+
 const NewTracePage = () => {
   const [selectedTemplate, setSelectedTemplate] = useState(
     traceData.traceTemplates[0]
@@ -159,13 +169,31 @@ const NewTracePage = () => {
     estimatedDuration: "",
   });
   const [isCreatingTrace, setIsCreatingTrace] = useState(false);
+  const [isEmailSending, setIsEmailSending] = useState(false);
+  const [emailStatus, setEmailStatus] = useState<{
+    type: "success" | "error" | null;
+    message: string;
+  }>({ type: null, message: "" });
   const [realTimeData, setRealTimeData] = useState(traceData.traceOverview);
   const [trailKey, setTrailKey] = useState(0);
+  const [currentDateTime, setCurrentDateTime] = useState(getCurrentDateTime());
 
   const heroRef = useRef<HTMLDivElement>(null);
   const createRef = useRef<HTMLDivElement>(null);
   const isHeroInView = useInView(heroRef);
   const isCreateInView = useInView(createRef);
+
+  // Get user from Clerk
+  const { user } = useUser();
+
+  // Update current time every second
+  useEffect(() => {
+    const timeInterval = setInterval(() => {
+      setCurrentDateTime(getCurrentDateTime());
+    }, 1000);
+
+    return () => clearInterval(timeInterval);
+  }, []);
 
   // Real-time updates
   useEffect(() => {
@@ -184,30 +212,102 @@ const NewTracePage = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // Handle form submission
-  const handleCreateTrace = () => {
+  // Handle form submission with email notification
+  const handleCreateTrace = async () => {
     if (!formData.productName || !formData.template) {
-      alert("Please fill in required fields");
+      setEmailStatus({
+        type: "error",
+        message: "Please fill in required fields: Product Name and Template",
+      });
+      return;
+    }
+
+    if (!user) {
+      setEmailStatus({
+        type: "error",
+        message: "You must be logged in to create a trace",
+      });
       return;
     }
 
     setIsCreatingTrace(true);
+    setIsEmailSending(true);
+    setEmailStatus({ type: null, message: "" });
     setTrailKey((prev) => prev + 1);
 
-    setTimeout(() => {
-      setIsCreatingTrace(false);
-      alert(`Trace created successfully! Trace ID: TRACE-2025-${Date.now()}`);
-      // Reset form
-      setFormData({
-        productName: "",
-        template: "",
-        batchSize: "",
-        location: "",
-        description: "",
-        stakeholders: [],
-        estimatedDuration: "",
+    try {
+      // Generate trace ID
+      const traceId = `TRACE-2025-${Date.now()}`;
+      const submissionTime = getCurrentDateTime() + " UTC";
+
+      // Get template name
+      const selectedTemplateData = traceData.traceTemplates.find(
+        (t) => t.id === formData.template
+      );
+
+      // Prepare email data
+      const emailData = {
+        userName: user.firstName || user.username || "User",
+        userEmail: user.primaryEmailAddress?.emailAddress || "",
+        traceId: traceId,
+        productName: formData.productName,
+        template: selectedTemplateData?.name || formData.template,
+        batchSize: formData.batchSize,
+        location: formData.location,
+        description: formData.description,
+        submissionTime: submissionTime,
+      };
+
+      // Send email notification
+      const emailResponse = await fetch("/api/send-trace-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(emailData),
       });
-    }, 3000);
+
+      const emailResult = await emailResponse.json();
+
+      // Simulate processing time
+      setTimeout(() => {
+        setIsCreatingTrace(false);
+        setIsEmailSending(false);
+
+        if (emailResponse.ok) {
+          setEmailStatus({
+            type: "success",
+            message: `🎉 Trace ${traceId} created successfully! Confirmation email sent to ${user.primaryEmailAddress?.emailAddress}`,
+          });
+
+          // Reset form on success
+          setFormData({
+            productName: "",
+            template: "",
+            batchSize: "",
+            location: "",
+            description: "",
+            stakeholders: [],
+            estimatedDuration: "",
+          });
+        } else {
+          setEmailStatus({
+            type: "error",
+            message: `⚠️ Trace created but email failed to send: ${
+              emailResult.error || "Unknown error"
+            }`,
+          });
+        }
+      }, 3000);
+    } catch (error) {
+      console.error("Error creating trace:", error);
+      setEmailStatus({
+        type: "error",
+        message: "❌ Failed to create trace. Please try again.",
+      });
+      setIsCreatingTrace(false);
+      setIsEmailSending(false);
+    }
   };
 
   const trailImages = [
@@ -287,14 +387,14 @@ const NewTracePage = () => {
                 <div className="flex items-center gap-3">
                   <Clock className="w-6 h-6 text-emerald-400" />
                   <span className="text-emerald-400 font-mono font-bold text-lg">
-                    2025-09-09 21:46:57
+                    {currentDateTime}
                   </span>
                 </div>
                 <div className="w-3 h-3 bg-emerald-400 rounded-full animate-pulse" />
                 <div className="flex items-center gap-3">
                   <User className="w-6 h-6 text-green-400" />
                   <span className="text-green-400 font-bold text-lg">
-                    vkhare2909
+                    {user?.username || user?.firstName || "vkhare2909"}
                   </span>
                 </div>
                 <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse" />
@@ -311,6 +411,17 @@ const NewTracePage = () => {
                     {realTimeData.registrationSuccess} Success
                   </span>
                 </div>
+                {user?.primaryEmailAddress && (
+                  <>
+                    <div className="w-3 h-3 bg-purple-400 rounded-full animate-pulse" />
+                    <div className="flex items-center gap-3">
+                      <Mail className="w-6 h-6 text-purple-400" />
+                      <span className="text-purple-400 font-bold text-sm">
+                        Email: {user.primaryEmailAddress.emailAddress}
+                      </span>
+                    </div>
+                  </>
+                )}
               </motion.div>
 
               <BlurText
@@ -345,8 +456,8 @@ const NewTracePage = () => {
                 Advanced product trace initialization system for comprehensive
                 Ayurvedic supply chain tracking. Create new traceability records
                 with blockchain integration, stakeholder management, IoT sensor
-                connectivity, and automated workflow orchestration with 99.8%
-                registration success rate.
+                connectivity, automated email notifications, and workflow
+                orchestration with 99.8% registration success rate.
               </motion.p>
 
               {/* Key Metrics Grid */}
@@ -565,16 +676,92 @@ const NewTracePage = () => {
                   </div>
                 </div>
                 <h3 className="text-2xl font-bold text-white mb-4">
-                  Creating New Trace...
+                  {isEmailSending
+                    ? "Sending Email Notification..."
+                    : "Creating New Trace..."}
                 </h3>
                 <p className="text-slate-300 text-lg">
-                  Initializing blockchain registration
+                  {isEmailSending
+                    ? `Sending confirmation to ${user?.primaryEmailAddress?.emailAddress}`
+                    : "Initializing blockchain registration"}
                 </p>
                 <div className="mt-6 flex items-center justify-center gap-2">
                   <div className="w-3 h-3 bg-emerald-400 rounded-full animate-pulse" />
                   <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse delay-75" />
                   <div className="w-3 h-3 bg-cyan-400 rounded-full animate-pulse delay-150" />
                 </div>
+                {isEmailSending && (
+                  <div className="mt-4 flex items-center justify-center gap-3">
+                    <Mail className="w-5 h-5 text-purple-400 animate-bounce" />
+                    <span className="text-purple-400 font-semibold">
+                      Preparing email notification...
+                    </span>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Email Status Display */}
+        <AnimatePresence>
+          {emailStatus.type && (
+            <motion.div
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -50 }}
+              className="fixed bottom-6 right-6 z-50 max-w-md"
+            >
+              <div
+                className={`p-6 rounded-2xl border-2 backdrop-blur-xl shadow-2xl ${
+                  emailStatus.type === "success"
+                    ? "bg-gradient-to-br from-emerald-900/95 to-green-900/95 border-emerald-500/50 shadow-emerald-500/30"
+                    : "bg-gradient-to-br from-red-900/95 to-rose-900/95 border-red-500/50 shadow-red-500/30"
+                }`}
+              >
+                <div className="flex items-start gap-4">
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                      emailStatus.type === "success"
+                        ? "bg-emerald-500"
+                        : "bg-red-500"
+                    }`}
+                  >
+                    {emailStatus.type === "success" ? (
+                      <CheckCircle2 className="w-5 h-5 text-white" />
+                    ) : (
+                      <AlertTriangle className="w-5 h-5 text-white" />
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <h4
+                      className={`font-bold text-lg mb-1 ${
+                        emailStatus.type === "success"
+                          ? "text-emerald-300"
+                          : "text-red-300"
+                      }`}
+                    >
+                      {emailStatus.type === "success" ? "Success!" : "Warning"}
+                    </h4>
+                    <p className="text-white text-sm leading-relaxed">
+                      {emailStatus.message}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setEmailStatus({ type: null, message: "" })}
+                    className="text-white/60 hover:text-white transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                {isEmailSending && (
+                  <div className="mt-4 flex items-center gap-3">
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span className="text-white/80 text-sm">
+                      Sending email notification...
+                    </span>
+                  </div>
+                )}
               </div>
             </motion.div>
           )}
@@ -613,6 +800,14 @@ const NewTracePage = () => {
                     <h3 className="text-3xl font-bold text-white mb-8 flex items-center gap-4">
                       <Plus className="w-8 h-8 text-emerald-400" />
                       Create New Product Trace
+                      {user?.primaryEmailAddress && (
+                        <div className="ml-auto flex items-center gap-2 text-lg">
+                          <Mail className="w-6 h-6 text-purple-400" />
+                          <span className="text-purple-400 font-normal">
+                            Email notifications enabled
+                          </span>
+                        </div>
+                      )}
                     </h3>
 
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
@@ -726,6 +921,33 @@ const NewTracePage = () => {
 
                       {/* Preview & Configuration */}
                       <div className="space-y-6">
+                        {/* Email Notification Preview */}
+                        {user?.primaryEmailAddress && (
+                          <div className="p-6 bg-purple-500/10 rounded-2xl border border-purple-500/20">
+                            <h4 className="text-xl font-bold text-purple-400 mb-4 flex items-center gap-2">
+                              <Mail className="w-5 h-5" />
+                              Email Notification
+                            </h4>
+                            <div className="space-y-3">
+                              <div className="flex items-center gap-3 text-sm">
+                                <Send className="w-4 h-4 text-purple-400" />
+                                <span className="text-slate-300">
+                                  Confirmation email will be sent to:
+                                </span>
+                              </div>
+                              <div className="bg-slate-700/30 rounded-xl p-3">
+                                <div className="text-purple-400 font-mono text-sm">
+                                  {user.primaryEmailAddress.emailAddress}
+                                </div>
+                              </div>
+                              <div className="text-xs text-slate-400">
+                                ✅ Includes trace ID, submission details, and
+                                review timeline
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
                         {/* Template Preview */}
                         {formData.template && (
                           <div className="p-6 bg-emerald-500/10 rounded-2xl border border-emerald-500/20">
@@ -889,10 +1111,26 @@ const NewTracePage = () => {
                     <div className="mt-8 flex flex-wrap gap-4">
                       <button
                         onClick={handleCreateTrace}
-                        className="flex-1 px-8 py-4 bg-emerald-600 hover:bg-emerald-700 rounded-2xl text-white font-bold text-lg transition-colors flex items-center gap-3 justify-center"
+                        disabled={isCreatingTrace || isEmailSending}
+                        className={`flex-1 px-8 py-4 rounded-2xl text-white font-bold text-lg transition-colors flex items-center gap-3 justify-center ${
+                          isCreatingTrace || isEmailSending
+                            ? "bg-slate-600 cursor-not-allowed"
+                            : "bg-emerald-600 hover:bg-emerald-700"
+                        }`}
                       >
-                        <Plus className="w-6 h-6" />
-                        Create Trace
+                        {isCreatingTrace || isEmailSending ? (
+                          <>
+                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            {isEmailSending
+                              ? "Sending Email..."
+                              : "Creating Trace..."}
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-6 h-6" />
+                            Create Trace & Send Email
+                          </>
+                        )}
                       </button>
                       <button className="px-8 py-4 bg-slate-700 hover:bg-slate-600 rounded-2xl text-white font-semibold transition-colors flex items-center gap-3">
                         <Save className="w-5 h-5" />
@@ -907,6 +1145,7 @@ const NewTracePage = () => {
                 </motion.div>
               )}
 
+              {/* Other views remain the same as your original code */}
               {activeView === "templates" && (
                 <motion.div
                   key="templates"
@@ -1399,31 +1638,31 @@ const NewTracePage = () => {
                         <div className="space-y-6">
                           {[
                             {
-                              time: "21:45:12",
+                              time: "09:20:12",
                               event: "New trace created",
                               trace: "Ashwagandha Premium",
                               type: "create",
                             },
                             {
-                              time: "21:42:33",
+                              time: "09:17:33",
                               event: "Stage completed",
                               trace: "Triphala Supreme",
                               type: "progress",
                             },
                             {
-                              time: "21:40:15",
+                              time: "09:15:15",
                               event: "Quality check passed",
                               trace: "Wild Brahmi",
                               type: "quality",
                             },
                             {
-                              time: "21:35:47",
+                              time: "09:10:47",
                               event: "Location updated",
                               trace: "Turmeric Export",
                               type: "location",
                             },
                             {
-                              time: "21:30:22",
+                              time: "09:05:22",
                               event: "Stakeholder added",
                               trace: "Sacred Tulsi",
                               type: "stakeholder",
@@ -1472,7 +1711,7 @@ const NewTracePage = () => {
                                     {activity.event}
                                   </h6>
                                   <span className="text-slate-400 text-sm">
-                                    2025-09-09 {activity.time}
+                                    2025-09-22 {activity.time}
                                   </span>
                                 </div>
                                 <p className="text-slate-300 text-sm">
@@ -2066,9 +2305,9 @@ const NewTracePage = () => {
             <p className="text-2xl text-slate-300 mb-16 max-w-4xl mx-auto leading-relaxed">
               Experience the most advanced product trace initialization system
               for Ayurvedic supply chains. Comprehensive templates, stakeholder
-              management, blockchain integration, IoT connectivity, and
-              automated workflow orchestration with 99.8% registration success
-              rate in just 3.2 minutes.
+              management, blockchain integration, IoT connectivity, automated
+              email notifications, and workflow orchestration with 99.8%
+              registration success rate in just 3.2 minutes.
             </p>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-5xl mx-auto mb-16">
@@ -2155,7 +2394,7 @@ const NewTracePage = () => {
                 </div>
                 <div>
                   <div className="text-3xl font-bold text-lime-400 mb-2">
-                    2025-09-09 21:51:29
+                    {currentDateTime}
                   </div>
                   <div className="text-slate-400">Last System Update</div>
                 </div>
@@ -2171,7 +2410,11 @@ const NewTracePage = () => {
                 </span>
                 <span className="text-slate-400 mx-2">•</span>
                 <span className="text-cyan-400 font-bold">
-                  User: vkhare2909
+                  Email Notification System
+                </span>
+                <span className="text-slate-400 mx-2">•</span>
+                <span className="text-purple-400 font-bold">
+                  User: {user?.username || user?.firstName || "vkhare2909"}
                 </span>
               </div>
             </div>
