@@ -11,7 +11,6 @@ export async function POST(request: NextRequest) {
   try {
     const emailData: TraceEmailData = await request.json();
 
-    // Validate required fields
     if (
       !emailData.userEmail ||
       !emailData.userName ||
@@ -27,10 +26,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate email content
     const emailContent = generateTraceSubmissionEmail(emailData);
 
-    // Send email using Resend's onboarding domain for testing
     const { data, error } = await resend.emails.send({
       from: "Ayurvedic Trace <onboarding@resend.dev>",
       to: [emailData.userEmail],
