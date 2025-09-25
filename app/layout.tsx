@@ -2,6 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import ClientProviders from "../providers/ClientProviders";
 import AuthWrapper from "./components/auth/AuthWrapper";
 import ClientAnonAadhaarProvider from "./components/auth/ClientAnonAadhaarProvider";
 
@@ -35,9 +36,11 @@ export default function RootLayout({
           afterSignInUrl="http://localhost:3000/anon-auth"
           afterSignUpUrl="http://localhost:3000/anon-auth"
         >
-          <ClientAnonAadhaarProvider>
-            <AuthWrapper>{children}</AuthWrapper>
-          </ClientAnonAadhaarProvider>
+          <ClientProviders>
+            <ClientAnonAadhaarProvider>
+              <AuthWrapper>{children}</AuthWrapper>
+            </ClientAnonAadhaarProvider>
+          </ClientProviders>
         </ClerkProvider>
       </body>
     </html>

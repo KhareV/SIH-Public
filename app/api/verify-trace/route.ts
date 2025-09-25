@@ -74,7 +74,7 @@ async function verifyProductWithGemini(
   details: any;
 }> {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
     // Process up to 3 images for verification
     const imagesToProcess = imageUrls.slice(0, 3);

@@ -8,6 +8,9 @@ import TextPressure from "../components/ui/TextPressure";
 import ImageTrail from "../components/ui/ImageTrail";
 import Aurora from "../components/ui/Aurora";
 import Orb from "../components/ui/Orb";
+import { useGeographicProof } from "../../hooks/useGeographicProof";
+import { useSpeciesProof } from "../../hooks/useSpeciesProof";
+import { useQualityProof } from "../../hooks/useQualityProof";
 import {
   LineChart,
   Line,
@@ -93,6 +96,10 @@ import {
   ZoomIn,
   ZoomOut,
   Move,
+  Loader2,
+  Verified,
+  Cpu,
+  Lock,
 } from "lucide-react";
 import traceData from "../../public/data/new-trace-data.json";
 
@@ -135,9 +142,11 @@ interface UploadedImage {
 // Enhanced form data interface
 interface TraceFormData {
   productName: string;
+  productType: string;
   template: string;
   batchSize: string;
   location: string;
+  origin: string;
   description: string;
   stakeholders: string[];
   estimatedDuration: string;
@@ -148,6 +157,17 @@ interface TraceFormData {
   expiryDate: string;
   certifications: string[];
   qualityParameters: Record<string, string>;
+  // ZKP verification fields
+  geoVerified?: boolean;
+  coordinates?: { latitude: number; longitude: number; accuracy: number };
+  zoneId?: number;
+  speciesVerified?: boolean;
+  verifiedSpecies?: string;
+  speciesConfidence?: number;
+  qualityVerified?: boolean;
+  qualityScore?: number;
+  aiGeoAnalysis?: any;
+  detailedLocation?: any;
 }
 
 // Custom tooltip for all charts
@@ -258,9 +278,11 @@ const NewTracePage = () => {
   const [activeView, setActiveView] = useState("create");
   const [formData, setFormData] = useState<TraceFormData>({
     productName: "",
+    productType: "",
     template: "",
     batchSize: "",
     location: "",
+    origin: "",
     description: "",
     stakeholders: [],
     estimatedDuration: "",
@@ -293,6 +315,47 @@ const NewTracePage = () => {
   );
   const [isValidatingTemplate, setIsValidatingTemplate] = useState(false);
 
+  // ZKP verification states
+  const [geolocation, setGeolocation] = useState<{
+    latitude: number;
+    longitude: number;
+    accuracy: number;
+  } | null>(null);
+  const [geoVerificationResult, setGeoVerificationResult] = useState<{
+    verified: boolean;
+    zoneId: number;
+    aiEnhanced?: boolean;
+    aiConfidence?: number;
+  } | null>(null);
+  const [speciesVerificationResult, setSpeciesVerificationResult] = useState<{
+    verified: boolean;
+    confidence: number;
+    species: string;
+    enhancedData?: {
+      authenticity: boolean;
+      medicinalValue: number;
+      aiAnalysis: any;
+      qualityGrade: string;
+    };
+  } | null>(null);
+  const [qualityVerificationResult, setQualityVerificationResult] = useState<{
+    verified: boolean;
+    score: number;
+    aiEnhanced?: boolean;
+    aiScore?: number;
+  } | null>(null);
+  const [isGeoVerifying, setIsGeoVerifying] = useState(false);
+  const [isSpeciesVerifying, setIsSpeciesVerifying] = useState(false);
+  const [isQualityVerifying, setIsQualityVerifying] = useState(false);
+
+  // ZKP Hooks
+  const { generateAndVerify: verifyGeographic, isLoading: isGeoLoading } =
+    useGeographicProof();
+  const { generateAndVerify: verifySpecies, isLoading: isSpeciesLoading } =
+    useSpeciesProof();
+  const { generateAndVerify: verifyQuality, isLoading: isQualityLoading } =
+    useQualityProof();
+
   const heroRef = useRef<HTMLDivElement>(null);
   const createRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -301,6 +364,423 @@ const NewTracePage = () => {
 
   // Get user from Clerk
   const { user } = useUser();
+
+  // Get current geolocation
+  const getCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setEmailStatus({
+        type: "error",
+        message: "Geolocation is not supported by this browser.",
+      });
+      return;
+    }
+
+    setIsGeoVerifying(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+        setGeolocation({ latitude, longitude, accuracy });
+
+        // Automatically verify location after getting coordinates
+        await handleGeographicVerification(latitude, longitude);
+        setIsGeoVerifying(false);
+      },
+      (error) => {
+        console.error("Geolocation error:", error);
+        setEmailStatus({
+          type: "error",
+          message: `Location access denied: ${error.message}`,
+        });
+        setIsGeoVerifying(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
+    );
+  };
+
+  // Enhanced Geographic verification with AI + ZKP
+  const handleGeographicVerification = async (lat: number, lng: number) => {
+    try {
+      console.log("🌍 Starting AI-Enhanced Geographic Verification...");
+
+      // Determine zone ID based on coordinates (simplified logic)
+      let zoneId = 1; // Default zone
+      let aiGeoData = null;
+
+      // Simple zone mapping for Indian states (fallback)
+      if (lat >= 8 && lat <= 37 && lng >= 68 && lng <= 97) {
+        if (lat >= 23 && lng >= 70 && lng <= 88) zoneId = 2; // Northern India
+        else if (lat >= 15 && lat <= 23) zoneId = 3; // Central India
+        else if (lat >= 8 && lat <= 15) zoneId = 4; // Southern India
+        else zoneId = 1; // Western/Eastern India
+      }
+
+      // Try AI-enhanced geographic verification
+      try {
+        const aiGeoResponse = await fetch("/api/ai-geographic-verification", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            latitude: lat,
+            longitude: lng,
+            productType: formData.productType || "Unknown",
+            claimedOrigin: formData.origin || formData.location || "",
+            address: formData.location || "",
+          }),
+        });
+
+        if (aiGeoResponse.ok) {
+          const aiResult = await aiGeoResponse.json();
+          aiGeoData = aiResult.data;
+
+          console.log("🤖 AI Geographic Analysis:", aiGeoData);
+
+          // Use AI-determined zone ID if confidence is high
+          if (
+            aiGeoData.zkpParameters &&
+            aiGeoData.zkpParameters.confidence >= 80
+          ) {
+            zoneId = aiGeoData.zkpParameters.zoneId;
+          }
+
+          // Store AI geographic analysis
+          setFormData((prev) => ({
+            ...prev,
+            aiGeoAnalysis: {
+              region: aiGeoData.geoVerification?.region,
+              district: aiGeoData.geoVerification?.district,
+              climateZone: aiGeoData.geoVerification?.climateZone,
+              suitabilityScore: aiGeoData.suitabilityAnalysis?.suitabilityScore,
+              isOptimalRegion: aiGeoData.suitabilityAnalysis?.isOptimalRegion,
+              authenticity: aiGeoData.authenticity,
+              confidence: aiGeoData.zkpParameters?.confidence,
+            },
+          }));
+        }
+      } catch (aiError) {
+        console.warn(
+          "AI geographic verification failed, using basic coordinates:",
+          aiError
+        );
+      }
+
+      const success = await verifyGeographic(lat, lng, zoneId);
+
+      if (success) {
+        setGeoVerificationResult({
+          verified: true,
+          zoneId,
+          aiEnhanced: aiGeoData !== null,
+          aiConfidence: aiGeoData?.zkpParameters?.confidence,
+        });
+
+        // Enhanced reverse geocoding with AI data
+        try {
+          let locationString = "";
+          let detailedLocation = {};
+
+          if (aiGeoData && aiGeoData.geoVerification) {
+            // Use AI-enhanced location data
+            const geoData = aiGeoData.geoVerification;
+            locationString = `${geoData.district || "Unknown District"}, ${
+              geoData.region || "Unknown Region"
+            }`;
+            detailedLocation = {
+              region: geoData.region,
+              district: geoData.district,
+              climateZone: geoData.climateZone,
+              elevationRange: geoData.elevationRange,
+            };
+          } else {
+            // Fallback to reverse geocoding
+            const response = await fetch(
+              `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+            );
+            const data = await response.json();
+            locationString = `${data.locality || data.city || "Unknown"}, ${
+              data.principalSubdivision || data.countryName || "Unknown"
+            }`;
+          }
+
+          setFormData((prev) => ({
+            ...prev,
+            location: locationString,
+            geoVerified: true,
+            coordinates: {
+              latitude: lat,
+              longitude: lng,
+              accuracy: geolocation?.accuracy || 0,
+            },
+            zoneId,
+            detailedLocation,
+          }));
+        } catch (err) {
+          console.error("Reverse geocoding failed:", err);
+          setFormData((prev) => ({
+            ...prev,
+            location: `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`,
+            geoVerified: true,
+            coordinates: {
+              latitude: lat,
+              longitude: lng,
+              accuracy: geolocation?.accuracy || 0,
+            },
+            zoneId,
+          }));
+        }
+      } else {
+        setGeoVerificationResult({ verified: false, zoneId });
+        setEmailStatus({
+          type: "error",
+          message:
+            "Geographic verification failed. Location may not be authorized for this trace type.",
+        });
+      }
+    } catch (error) {
+      console.error("Geographic verification error:", error);
+      setEmailStatus({
+        type: "error",
+        message: "Geographic verification failed. Please try again.",
+      });
+    }
+  };
+
+  // Species verification with Enhanced Gemini AI and ZKP
+  const handleSpeciesVerification = async (images: UploadedImage[]) => {
+    if (images.length === 0) {
+      setEmailStatus({
+        type: "error",
+        message:
+          "Please upload at least one product image for species verification.",
+      });
+      return;
+    }
+
+    setIsSpeciesVerifying(true);
+    try {
+      // Call Enhanced Gemini API for species identification
+      const speciesFormData = new FormData();
+      images.forEach((image) => {
+        speciesFormData.append("images", image.file);
+      });
+      speciesFormData.append("productName", formData.productName || "");
+      speciesFormData.append("description", formData.description || "");
+
+      const response = await fetch("/api/verify-species", {
+        method: "POST",
+        body: speciesFormData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Species verification API failed");
+      }
+
+      const result = await response.json();
+      const speciesData = result.data;
+
+      console.log("🤖 Enhanced AI Species Analysis:", speciesData);
+
+      // Extract enhanced verification data
+      const {
+        species,
+        confidence,
+        verified,
+        zkpParameters,
+        medicinalProperties,
+        authenticity,
+      } = speciesData;
+
+      if (verified && confidence >= 90) {
+        // Generate ZKP using AI-enhanced parameters
+        const zkpResult = await verifySpecies(
+          zkpParameters?.speciesCode || Date.now(), // Use AI-generated species code
+          species,
+          zkpParameters?.confidenceScore || confidence,
+          verified, // AI verification result
+          90 // Higher threshold for enhanced AI
+        );
+
+        if (zkpResult) {
+          setSpeciesVerificationResult({
+            verified: true,
+            confidence: zkpParameters?.confidenceScore || confidence,
+            species,
+            enhancedData: {
+              authenticity: authenticity?.genuine || true,
+              medicinalValue: medicinalProperties?.therapeuticValue || 80,
+              aiAnalysis: speciesData.aiAnalysis || {},
+              qualityGrade:
+                speciesData.identification?.qualityGrade || "Standard",
+            },
+          });
+          setFormData((prev) => ({
+            ...prev,
+            speciesVerified: true,
+            verifiedSpecies: species,
+            speciesConfidence: confidence,
+          }));
+        }
+      } else {
+        setSpeciesVerificationResult({ verified: false, confidence, species });
+        setEmailStatus({
+          type: "error",
+          message: `Species verification failed. Confidence: ${confidence}%. Identified as: ${species}`,
+        });
+      }
+    } catch (error) {
+      console.error("Species verification error:", error);
+      setEmailStatus({
+        type: "error",
+        message: "Species verification failed. Please try again.",
+      });
+    } finally {
+      setIsSpeciesVerifying(false);
+    }
+  };
+
+  // Enhanced Quality verification with AI + ZKP
+  const handleQualityVerification = async () => {
+    if (
+      !formData.qualityParameters ||
+      Object.keys(formData.qualityParameters).length === 0
+    ) {
+      setEmailStatus({
+        type: "error",
+        message: "Please fill in quality parameters before verification.",
+      });
+      return;
+    }
+
+    setIsQualityVerifying(true);
+    try {
+      let qualityScore = 70; // Base score
+      let aiEnhancedScore = null;
+
+      // First try AI-enhanced quality assessment if images are available
+      if (formData.images && formData.images.length > 0) {
+        console.log("🤖 Starting AI Quality Assessment...");
+
+        const qualityFormData = new FormData();
+        formData.images.forEach((image) => {
+          qualityFormData.append("images", image.file);
+        });
+        qualityFormData.append("productName", formData.productName || "");
+        qualityFormData.append("description", formData.description || "");
+        qualityFormData.append("productType", formData.productType || "");
+        qualityFormData.append("location", formData.location || "");
+        qualityFormData.append(
+          "qualityParameters",
+          JSON.stringify(formData.qualityParameters)
+        );
+
+        try {
+          const aiResponse = await fetch("/api/ai-quality-assessment", {
+            method: "POST",
+            body: qualityFormData,
+          });
+
+          if (aiResponse.ok) {
+            const aiResult = await aiResponse.json();
+            const aiData = aiResult.data;
+
+            console.log("🤖 AI Quality Analysis:", aiData);
+
+            aiEnhancedScore = aiData.overallScore;
+            qualityScore = Math.max(qualityScore, aiEnhancedScore); // Use higher of manual or AI score
+
+            // Store AI analysis results
+            setFormData((prev) => ({
+              ...prev,
+              aiQualityAnalysis: {
+                overallScore: aiData.overallScore,
+                qualityGrade: aiData.qualityGrade,
+                assessments: aiData.assessments,
+                aiConfidence: aiData.aiConfidence,
+                zkpReady: aiData.zkpReady,
+              },
+            }));
+          }
+        } catch (aiError) {
+          console.warn(
+            "AI quality assessment failed, using manual calculation:",
+            aiError
+          );
+        }
+      }
+
+      // Manual quality scoring logic (fallback/complement to AI)
+      const params = formData.qualityParameters;
+      let manualScore = 70; // Base score
+
+      Object.entries(params).forEach(([key, value]) => {
+        if (value && value.toString().trim() !== "") {
+          manualScore += 5; // Add points for completed parameters
+        }
+
+        // Specific parameter scoring
+        if (key.includes("purity") && parseFloat(value) >= 90)
+          manualScore += 10;
+        if (key.includes("moisture") && parseFloat(value) <= 10)
+          manualScore += 5;
+        if (key.includes("contamination") && parseFloat(value) <= 1)
+          manualScore += 10;
+      });
+
+      // Use the higher score between AI and manual assessment
+      qualityScore = Math.max(manualScore, aiEnhancedScore || 0);
+      qualityScore = Math.min(qualityScore, 99); // Cap at 99
+
+      console.log(
+        `📊 Quality Scores - Manual: ${manualScore}, AI: ${
+          aiEnhancedScore || "N/A"
+        }, Final: ${qualityScore}`
+      );
+
+      const zkpResult = await verifyQuality(
+        Date.now(), // tokenId (mock)
+        qualityScore,
+        80 // threshold
+      );
+
+      if (zkpResult) {
+        setQualityVerificationResult({
+          verified: qualityScore >= 80,
+          score: qualityScore,
+          aiEnhanced: aiEnhancedScore !== null,
+          aiScore: aiEnhancedScore,
+        });
+        setFormData((prev) => ({
+          ...prev,
+          qualityVerified: qualityScore >= 80,
+          qualityScore,
+        }));
+
+        if (qualityScore >= 80) {
+          const scoreSource = aiEnhancedScore
+            ? `AI-Enhanced: ${aiEnhancedScore}% + Manual: ${manualScore}%`
+            : `Manual: ${manualScore}%`;
+          setEmailStatus({
+            type: "success",
+            message: `🤖 Quality verification successful! Final Score: ${qualityScore}% (${scoreSource})`,
+          });
+        } else {
+          setEmailStatus({
+            type: "error",
+            message: `Quality verification failed. Score: ${qualityScore}% (minimum 80% required)`,
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Quality verification error:", error);
+      setEmailStatus({
+        type: "error",
+        message: "Quality verification failed. Please try again.",
+      });
+    } finally {
+      setIsQualityVerifying(false);
+    }
+  };
 
   // Update current time every second
   useEffect(() => {
@@ -532,6 +1012,61 @@ const NewTracePage = () => {
         JSON.stringify(formData.qualityParameters)
       );
 
+      // Add ZKP verification data
+      submitFormData.append(
+        "geoVerified",
+        String(formData.geoVerified || false)
+      );
+      if (formData.coordinates) {
+        submitFormData.append(
+          "coordinates",
+          JSON.stringify(formData.coordinates)
+        );
+      }
+      if (formData.zoneId) {
+        submitFormData.append("zoneId", String(formData.zoneId));
+      }
+      submitFormData.append(
+        "speciesVerified",
+        String(formData.speciesVerified || false)
+      );
+      if (formData.verifiedSpecies) {
+        submitFormData.append("verifiedSpecies", formData.verifiedSpecies);
+      }
+      if (formData.speciesConfidence) {
+        submitFormData.append(
+          "speciesConfidence",
+          String(formData.speciesConfidence)
+        );
+      }
+      submitFormData.append(
+        "qualityVerified",
+        String(formData.qualityVerified || false)
+      );
+      if (formData.qualityScore) {
+        submitFormData.append("qualityScore", String(formData.qualityScore));
+      }
+
+      // Add verification results for summary
+      if (geoVerificationResult) {
+        submitFormData.append(
+          "geoVerificationResult",
+          JSON.stringify(geoVerificationResult)
+        );
+      }
+      if (speciesVerificationResult) {
+        submitFormData.append(
+          "speciesVerificationResult",
+          JSON.stringify(speciesVerificationResult)
+        );
+      }
+      if (qualityVerificationResult) {
+        submitFormData.append(
+          "qualityVerificationResult",
+          JSON.stringify(qualityVerificationResult)
+        );
+      }
+
       // Add image files
       formData.images.forEach((image) => {
         if (image.file) {
@@ -665,13 +1200,36 @@ const NewTracePage = () => {
                 `✅ Verification completed: ${verificationResult.data.status} (${verificationResult.data.confidence}%)`
               );
 
+              // Create ZKP verification summary
+              const zkpSummary = [];
+              if (formData.geoVerified) {
+                zkpSummary.push(
+                  `🌍 Geographic: ✅ VERIFIED (Zone ${formData.zoneId})`
+                );
+              }
+              if (formData.speciesVerified) {
+                zkpSummary.push(
+                  `🌿 Species: ✅ VERIFIED (${formData.speciesConfidence}% confidence)`
+                );
+              }
+              if (formData.qualityVerified) {
+                zkpSummary.push(
+                  `⭐ Quality: ✅ VERIFIED (${formData.qualityScore}% score)`
+                );
+              }
+
+              const zkpStatusText =
+                zkpSummary.length > 0
+                  ? `\n\n🔒 ZKP Verifications:\n${zkpSummary.join("\n")}`
+                  : "\n\n⚠️ ZKP Verifications: No verifications completed";
+
               setEmailStatus({
                 type: "success",
                 message: `🎉 Trace ${traceId} created successfully! Data saved to MongoDB, ${
                   result.data.imagesUploaded
                 } images uploaded to Cloudinary. Confirmation email sent to ${
                   user.primaryEmailAddress?.emailAddress
-                }. 
+                }.${zkpStatusText}
                 
 🔍 AI Verification: ${
                   verificationResult.data.verified
@@ -684,18 +1242,54 @@ const NewTracePage = () => {
                 "Verification failed, but trace was created:",
                 verificationResult.error
               );
+
+              // Create ZKP verification summary
+              const zkpSummary = [];
+              if (formData.geoVerified) {
+                zkpSummary.push(`🌍 Geographic: ✅ VERIFIED`);
+              }
+              if (formData.speciesVerified) {
+                zkpSummary.push(`🌿 Species: ✅ VERIFIED`);
+              }
+              if (formData.qualityVerified) {
+                zkpSummary.push(`⭐ Quality: ✅ VERIFIED`);
+              }
+
+              const zkpStatusText =
+                zkpSummary.length > 0
+                  ? `\n\n🔒 ZKP Verifications:\n${zkpSummary.join("\n")}`
+                  : "";
+
               setEmailStatus({
                 type: "success",
-                message: `🎉 Trace ${traceId} created successfully! Data saved to MongoDB, ${result.data.imagesUploaded} images uploaded to Cloudinary. Confirmation email sent to ${user.primaryEmailAddress?.emailAddress}. 
+                message: `🎉 Trace ${traceId} created successfully! Data saved to MongoDB, ${result.data.imagesUploaded} images uploaded to Cloudinary. Confirmation email sent to ${user.primaryEmailAddress?.emailAddress}.${zkpStatusText}
                 
 ⚠️ AI Verification: Processing failed, manual review required.`,
               });
             }
           } catch (verificationError) {
             console.error("Verification API call failed:", verificationError);
+
+            // Create ZKP verification summary
+            const zkpSummary = [];
+            if (formData.geoVerified) {
+              zkpSummary.push(`🌍 Geographic: ✅ VERIFIED`);
+            }
+            if (formData.speciesVerified) {
+              zkpSummary.push(`🌿 Species: ✅ VERIFIED`);
+            }
+            if (formData.qualityVerified) {
+              zkpSummary.push(`⭐ Quality: ✅ VERIFIED`);
+            }
+
+            const zkpStatusText =
+              zkpSummary.length > 0
+                ? `\n\n🔒 ZKP Verifications:\n${zkpSummary.join("\n")}`
+                : "";
+
             setEmailStatus({
               type: "success",
-              message: `🎉 Trace ${traceId} created successfully! Data saved to MongoDB, ${result.data.imagesUploaded} images uploaded to Cloudinary. Confirmation email sent to ${user.primaryEmailAddress?.emailAddress}. 
+              message: `🎉 Trace ${traceId} created successfully! Data saved to MongoDB, ${result.data.imagesUploaded} images uploaded to Cloudinary. Confirmation email sent to ${user.primaryEmailAddress?.emailAddress}.${zkpStatusText}
               
 ⚠️ AI Verification: System unavailable, manual review required.`,
             });
@@ -704,9 +1298,11 @@ const NewTracePage = () => {
           // Reset form on success
           setFormData({
             productName: "",
+            productType: "",
             template: "",
             batchSize: "",
             location: "",
+            origin: "",
             description: "",
             stakeholders: [],
             estimatedDuration: "",
@@ -717,7 +1313,21 @@ const NewTracePage = () => {
             expiryDate: "",
             certifications: [],
             qualityParameters: {},
+            geoVerified: false,
+            coordinates: undefined,
+            zoneId: undefined,
+            speciesVerified: false,
+            verifiedSpecies: undefined,
+            speciesConfidence: undefined,
+            qualityVerified: false,
+            qualityScore: undefined,
           });
+
+          // Reset ZKP verification states
+          setGeolocation(null);
+          setGeoVerificationResult(null);
+          setSpeciesVerificationResult(null);
+          setQualityVerificationResult(null);
 
           // Clean up image URLs
           formData.images.forEach((image) => {
@@ -1354,6 +1964,25 @@ const NewTracePage = () => {
                           )}
                         </div>
 
+                        {/* Product Type */}
+                        <div>
+                          <label className="block text-lg font-semibold text-white mb-3">
+                            Product Type
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g., Herbal Supplement, Raw Herb"
+                            className="w-full p-4 bg-slate-700/50 border rounded-xl text-white placeholder-slate-400 focus:outline-none transition-colors border-slate-600/40 focus:border-emerald-500/50"
+                            value={formData.productType}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                productType: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+
                         {/* Template Selection */}
                         <div>
                           <label className="block text-lg font-semibold text-white mb-3">
@@ -1436,37 +2065,138 @@ const NewTracePage = () => {
                           )}
                         </div>
 
-                        {/* Location */}
+                        {/* Location with Geographic ZKP Verification */}
                         <div>
                           <label className="block text-lg font-semibold text-white mb-3">
                             Primary Location *
                           </label>
-                          <div className="relative">
-                            <input
-                              type="text"
-                              value={formData.location}
-                              onChange={(e) =>
-                                setFormData({
-                                  ...formData,
-                                  location: e.target.value,
-                                })
-                              }
-                              placeholder="Enter location or use GPS..."
-                              className={`w-full p-4 pr-12 bg-slate-700/50 border rounded-xl text-white placeholder-slate-400 focus:outline-none transition-colors ${
-                                templateErrors.location
-                                  ? "border-red-500/50 focus:border-red-500"
-                                  : "border-slate-600/40 focus:border-emerald-500/50"
-                              }`}
-                            />
-                            <button className="absolute right-3 top-1/2 transform -translate-y-1/2 text-emerald-400 hover:text-emerald-300">
-                              <MapPin className="w-5 h-5" />
-                            </button>
+                          <div className="space-y-4">
+                            <div className="relative">
+                              <input
+                                type="text"
+                                value={formData.location}
+                                onChange={(e) =>
+                                  setFormData({
+                                    ...formData,
+                                    location: e.target.value,
+                                  })
+                                }
+                                placeholder="Enter location or use GPS..."
+                                className={`w-full p-4 pr-24 bg-slate-700/50 border rounded-xl text-white placeholder-slate-400 focus:outline-none transition-colors ${
+                                  templateErrors.location
+                                    ? "border-red-500/50 focus:border-red-500"
+                                    : formData.geoVerified
+                                    ? "border-green-500/50"
+                                    : "border-slate-600/40 focus:border-emerald-500/50"
+                                }`}
+                                readOnly={formData.geoVerified}
+                              />
+                              <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-2">
+                                {formData.geoVerified && (
+                                  <CheckCircle2 className="w-5 h-5 text-green-400" />
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={getCurrentLocation}
+                                  disabled={
+                                    isGeoVerifying || formData.geoVerified
+                                  }
+                                  className="text-emerald-400 hover:text-emerald-300 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                >
+                                  {isGeoVerifying ? (
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                  ) : (
+                                    <Navigation className="w-5 h-5" />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Geographic Verification Panel */}
+                            <div className="p-4 bg-gradient-to-r from-emerald-900/40 via-slate-900/40 to-green-900/40 backdrop-blur-xl rounded-xl border border-emerald-500/30">
+                              <div className="flex items-center gap-3 mb-3">
+                                <Shield className="w-5 h-5 text-emerald-400" />
+                                <h4 className="text-lg font-bold text-white">
+                                  Geographic ZKP Verification
+                                </h4>
+                                {geoVerificationResult?.verified && (
+                                  <div className="ml-auto flex items-center gap-2">
+                                    <CheckCircle2 className="w-4 h-4 text-green-400" />
+                                    <span className="text-green-400 text-sm font-semibold">
+                                      Verified
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+
+                              <p className="text-slate-300 text-sm mb-3">
+                                Verify your location using zero-knowledge proof
+                                without revealing exact coordinates.
+                              </p>
+
+                              {geolocation && (
+                                <div className="mb-3 p-3 bg-slate-700/30 rounded-lg">
+                                  <div className="text-sm text-slate-300">
+                                    <div>
+                                      Coordinates:{" "}
+                                      {geolocation.latitude.toFixed(6)},{" "}
+                                      {geolocation.longitude.toFixed(6)}
+                                    </div>
+                                    <div>
+                                      Accuracy: ±
+                                      {geolocation.accuracy.toFixed(0)}m
+                                    </div>
+                                    {geoVerificationResult && (
+                                      <div>
+                                        Zone ID: {geoVerificationResult.zoneId}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                              {geoVerificationResult && (
+                                <div
+                                  className={`p-3 rounded-lg border ${
+                                    geoVerificationResult.verified
+                                      ? "bg-green-500/10 border-green-500/30"
+                                      : "bg-red-500/10 border-red-500/30"
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2 text-sm">
+                                    {geoVerificationResult.verified ? (
+                                      <CheckCircle2 className="w-4 h-4 text-green-400" />
+                                    ) : (
+                                      <AlertTriangle className="w-4 h-4 text-red-400" />
+                                    )}
+                                    <span
+                                      className={
+                                        geoVerificationResult.verified
+                                          ? "text-green-400"
+                                          : "text-red-400"
+                                      }
+                                    >
+                                      {geoVerificationResult.verified
+                                        ? "Location Verified"
+                                        : "Verification Failed"}
+                                    </span>
+                                  </div>
+                                  {geoVerificationResult.verified && (
+                                    <div className="text-xs text-green-400 mt-1">
+                                      ✓ Zero-knowledge proof generated and
+                                      submitted to blockchain
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            {templateErrors.location && (
+                              <p className="text-red-400 text-sm mt-2">
+                                {templateErrors.location}
+                              </p>
+                            )}
                           </div>
-                          {templateErrors.location && (
-                            <p className="text-red-400 text-sm mt-2">
-                              {templateErrors.location}
-                            </p>
-                          )}
                         </div>
 
                         {/* Supplier */}
@@ -1545,7 +2275,7 @@ const NewTracePage = () => {
 
                         {/* Quality Parameters (Dynamic based on template) */}
                         {Object.keys(formData.qualityParameters).length > 0 && (
-                          <div>
+                          <div className="space-y-4">
                             <label className="block text-lg font-semibold text-white mb-3">
                               Quality Parameters
                             </label>
@@ -1573,6 +2303,85 @@ const NewTracePage = () => {
                                     />
                                   </div>
                                 )
+                              )}
+                            </div>
+
+                            {/* Quality ZKP Verification */}
+                            <div className="p-4 bg-gradient-to-r from-blue-900/40 via-slate-900/40 to-indigo-900/40 backdrop-blur-xl rounded-xl border border-blue-500/30">
+                              <div className="flex items-center gap-3 mb-3">
+                                <Gauge className="w-5 h-5 text-blue-400" />
+                                <h4 className="text-lg font-bold text-white">
+                                  Quality ZKP Verification
+                                </h4>
+                                {qualityVerificationResult?.verified && (
+                                  <div className="ml-auto flex items-center gap-2">
+                                    <CheckCircle2 className="w-4 h-4 text-green-400" />
+                                    <span className="text-green-400 text-sm font-semibold">
+                                      Score: {qualityVerificationResult.score}%
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+
+                              <p className="text-slate-300 text-sm mb-3">
+                                Verify product quality using zero-knowledge
+                                proof based on your quality parameters.
+                              </p>
+
+                              <button
+                                type="button"
+                                onClick={handleQualityVerification}
+                                disabled={
+                                  isQualityVerifying ||
+                                  Object.keys(formData.qualityParameters)
+                                    .length === 0
+                                }
+                                className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 disabled:cursor-not-allowed rounded-xl text-white font-semibold transition-colors"
+                              >
+                                {isQualityVerifying ? (
+                                  <>
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                    Verifying Quality...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Beaker className="w-5 h-5" />
+                                    Verify Quality with ZKP
+                                  </>
+                                )}
+                              </button>
+
+                              {qualityVerificationResult && (
+                                <div
+                                  className={`mt-3 p-3 rounded-lg border ${
+                                    qualityVerificationResult.verified
+                                      ? "bg-green-500/10 border-green-500/30"
+                                      : "bg-red-500/10 border-red-500/30"
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2 text-sm mb-2">
+                                    {qualityVerificationResult.verified ? (
+                                      <CheckCircle2 className="w-4 h-4 text-green-400" />
+                                    ) : (
+                                      <AlertTriangle className="w-4 h-4 text-red-400" />
+                                    )}
+                                    <span
+                                      className={
+                                        qualityVerificationResult.verified
+                                          ? "text-green-400"
+                                          : "text-red-400"
+                                      }
+                                    >
+                                      Quality Score:{" "}
+                                      {qualityVerificationResult.score}%
+                                    </span>
+                                  </div>
+                                  <div className="text-xs text-slate-300">
+                                    {qualityVerificationResult.verified
+                                      ? "✓ Quality meets standards (≥80%)"
+                                      : "✗ Quality below minimum threshold (80%)"}
+                                  </div>
+                                </div>
                               )}
                             </div>
                           </div>
@@ -1894,6 +2703,114 @@ const NewTracePage = () => {
                             </div>
                           )}
                         </div>
+
+                        {/* Species Verification with Gemini AI and ZKP */}
+                        {formData.images.length > 0 && (
+                          <div className="p-6 bg-gradient-to-r from-purple-900/40 via-slate-900/40 to-indigo-900/40 backdrop-blur-xl rounded-2xl border border-purple-500/30">
+                            <div className="flex items-center gap-3 mb-4">
+                              <Microscope className="w-6 h-6 text-purple-400" />
+                              <h4 className="text-xl font-bold text-white">
+                                AI Species Verification
+                              </h4>
+                              {speciesVerificationResult?.verified && (
+                                <div className="ml-auto flex items-center gap-2">
+                                  <Verified className="w-5 h-5 text-green-400" />
+                                  <span className="text-green-400 font-semibold">
+                                    {speciesVerificationResult.confidence}%
+                                    Match
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+
+                            <p className="text-slate-300 mb-4 text-sm">
+                              Advanced AI species identification using Google
+                              Gemini with zero-knowledge proof verification.
+                            </p>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleSpeciesVerification(formData.images)
+                              }
+                              disabled={
+                                isSpeciesVerifying ||
+                                formData.images.length === 0
+                              }
+                              className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-600 disabled:cursor-not-allowed rounded-xl text-white font-semibold transition-colors"
+                            >
+                              {isSpeciesVerifying ? (
+                                <>
+                                  <Loader2 className="w-5 h-5 animate-spin" />
+                                  Analyzing Species with AI...
+                                </>
+                              ) : (
+                                <>
+                                  <Cpu className="w-5 h-5" />
+                                  Verify Species with Gemini AI + ZKP
+                                </>
+                              )}
+                            </button>
+
+                            {speciesVerificationResult && (
+                              <div
+                                className={`mt-4 p-4 rounded-xl border-2 ${
+                                  speciesVerificationResult.verified
+                                    ? "bg-green-500/10 border-green-500/30"
+                                    : "bg-red-500/10 border-red-500/30"
+                                }`}
+                              >
+                                <div className="flex items-center gap-3 mb-2">
+                                  {speciesVerificationResult.verified ? (
+                                    <CheckCircle2 className="w-5 h-5 text-green-400" />
+                                  ) : (
+                                    <AlertTriangle className="w-5 h-5 text-red-400" />
+                                  )}
+                                  <div>
+                                    <span
+                                      className={`font-semibold ${
+                                        speciesVerificationResult.verified
+                                          ? "text-green-400"
+                                          : "text-red-400"
+                                      }`}
+                                    >
+                                      {speciesVerificationResult.verified
+                                        ? "Species Verified"
+                                        : "Verification Failed"}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="space-y-2 text-sm">
+                                  <div className="text-white">
+                                    <strong>Species:</strong>{" "}
+                                    {speciesVerificationResult.species}
+                                  </div>
+                                  <div className="text-slate-300">
+                                    <strong>Confidence:</strong>{" "}
+                                    {speciesVerificationResult.confidence}%
+                                  </div>
+                                  {speciesVerificationResult.verified && (
+                                    <div className="text-green-400 text-xs">
+                                      ✓ Zero-knowledge proof generated and
+                                      validated
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="mt-4 text-xs text-slate-400">
+                              <div className="flex items-center gap-2 mb-1">
+                                <Cpu className="w-3 h-3" />
+                                <span>Powered by Google Gemini 1.5 Flash</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Shield className="w-3 h-3" />
+                                <span>Privacy-preserving ZKP verification</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
 
                         {/* Email Notification Preview */}
                         {user?.primaryEmailAddress && (

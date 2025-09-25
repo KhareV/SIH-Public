@@ -8,6 +8,7 @@ import TextPressure from "../components/ui/TextPressure";
 import ImageTrail from "../components/ui/ImageTrail";
 import Aurora from "../components/ui/Aurora";
 import Orb from "../components/ui/Orb";
+import { useRoleProof, ROLE_MAPPING } from "../../hooks/useRoleProof";
 import {
   User,
   Mail,
@@ -42,6 +43,9 @@ import {
   Zap,
   Loader2,
   Info,
+  Cpu,
+  Lock,
+  Verified,
 } from "lucide-react";
 import onboardingData from "../../public/data/onboarding-data.json";
 
@@ -165,6 +169,19 @@ const OnboardingPage = () => {
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [trailKey, setTrailKey] = useState(0);
   const [isLoadingClerkData, setIsLoadingClerkData] = useState(true);
+  const [roleVerificationResult, setRoleVerificationResult] = useState<{
+    verified: boolean;
+    confidence: number;
+    proof?: any;
+  } | null>(null);
+  const [isVerifyingRole, setIsVerifyingRole] = useState(false);
+
+  // ZKP Role Proof Hook
+  const {
+    verifyRoleOffchain,
+    isLoading: isRoleProofLoading,
+    error: roleProofError,
+  } = useRoleProof();
 
   const heroRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
@@ -264,10 +281,72 @@ const OnboardingPage = () => {
     "Market Analysis",
   ];
 
+  // Handle role verification
+  const handleRoleVerification = async () => {
+    if (!formData.role || !formData.experience) {
+      setErrors({
+        roleVerification: "Please complete role and experience fields first",
+      });
+      return;
+    }
+
+    setIsVerifyingRole(true);
+    setErrors({});
+
+    try {
+      const roleKey = formData.role
+        .toLowerCase()
+        .replace(/\s+/g, "") as keyof typeof ROLE_MAPPING;
+      const hasLicense = formData.licenses && formData.licenses.length > 0;
+      const orgVerified =
+        formData.organization && formData.organization.trim() !== "";
+
+      const result = await verifyRoleOffchain(
+        roleKey in ROLE_MAPPING ? roleKey : "farmer",
+        parseInt(formData.experience) || 0,
+        hasLicense,
+        orgVerified
+      );
+
+      setRoleVerificationResult(result);
+
+      if (result.verified) {
+        setFormData((prev) => ({
+          ...prev,
+          roleVerified: true,
+          roleVerificationScore: result.confidence,
+          roleProof: result.proof,
+          lastUpdated: new Date().toISOString(),
+        }));
+      } else {
+        setErrors({
+          roleVerification: `Role verification failed. Confidence score: ${result.confidence}%. Please check your credentials.`,
+        });
+      }
+    } catch (error) {
+      console.error("Role verification error:", error);
+      setErrors({
+        roleVerification: "Role verification failed. Please try again.",
+      });
+    } finally {
+      setIsVerifyingRole(false);
+    }
+  };
+
   // Handle next step
-  const handleNextStep = () => {
+  const handleNextStep = async () => {
     const stepErrors = validateStep(currentStep, formData);
     setErrors(stepErrors);
+
+    // For step 2 (Professional Details), perform role verification
+    if (currentStep === 2 && Object.keys(stepErrors).length === 0) {
+      if (!formData.roleVerified) {
+        await handleRoleVerification();
+        if (!roleVerificationResult?.verified) {
+          return; // Don't proceed if role verification fails
+        }
+      }
+    }
 
     if (Object.keys(stepErrors).length === 0) {
       setFormData((prev) => ({
@@ -1198,6 +1277,101 @@ const OnboardingPage = () => {
                           <p className="text-red-400 text-sm mt-2">
                             {errors.specialization}
                           </p>
+                        )}
+                      </div>
+
+                      {/* Role Verification Section */}
+                      <div className="p-6 bg-gradient-to-r from-emerald-900/40 via-slate-900/40 to-green-900/40 backdrop-blur-xl rounded-2xl border-2 border-emerald-500/30">
+                        <div className="flex items-center gap-3 mb-4">
+                          <Shield className="w-6 h-6 text-emerald-400" />
+                          <h4 className="text-xl font-bold text-white">
+                            ZKP Role Verification
+                          </h4>
+                          {roleVerificationResult?.verified && (
+                            <div className="ml-auto flex items-center gap-2">
+                              <Verified className="w-5 h-5 text-green-400" />
+                              <span className="text-green-400 font-semibold">
+                                Verified
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="text-slate-300 mb-4 text-sm">
+                          Secure zero-knowledge proof verification of your
+                          professional credentials without revealing sensitive
+                          information.
+                        </p>
+
+                        {!roleVerificationResult && (
+                          <button
+                            type="button"
+                            onClick={handleRoleVerification}
+                            disabled={
+                              isVerifyingRole ||
+                              !formData.role ||
+                              !formData.experience
+                            }
+                            className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-600 disabled:cursor-not-allowed rounded-xl text-white font-semibold transition-colors"
+                          >
+                            {isVerifyingRole ? (
+                              <>
+                                <Loader2 className="w-5 h-5 animate-spin" />
+                                Generating ZK Proof...
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="w-5 h-5" />
+                                Verify Role with ZKP
+                              </>
+                            )}
+                          </button>
+                        )}
+
+                        {roleVerificationResult && (
+                          <div
+                            className={`p-4 rounded-xl border-2 ${
+                              roleVerificationResult.verified
+                                ? "bg-green-500/10 border-green-500/30"
+                                : "bg-red-500/10 border-red-500/30"
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 mb-2">
+                              {roleVerificationResult.verified ? (
+                                <CheckCircle2 className="w-5 h-5 text-green-400" />
+                              ) : (
+                                <AlertTriangle className="w-5 h-5 text-red-400" />
+                              )}
+                              <span
+                                className={`font-semibold ${
+                                  roleVerificationResult.verified
+                                    ? "text-green-400"
+                                    : "text-red-400"
+                                }`}
+                              >
+                                {roleVerificationResult.verified
+                                  ? "Role Verified"
+                                  : "Verification Failed"}
+                              </span>
+                            </div>
+                            <div className="text-sm text-slate-300">
+                              Confidence Score:{" "}
+                              {roleVerificationResult.confidence}%
+                            </div>
+                            {roleVerificationResult.verified && (
+                              <div className="mt-2 text-xs text-green-400">
+                                ✓ Zero-knowledge proof generated and validated
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {errors.roleVerification && (
+                          <div className="mt-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
+                            <p className="text-red-400 text-sm">
+                              {errors.roleVerification}
+                            </p>
+                          </div>
                         )}
                       </div>
                     </motion.div>

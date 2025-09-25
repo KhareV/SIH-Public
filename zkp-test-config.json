@@ -1,0 +1,62 @@
+{
+  "circuits": {
+    "RoleProof": {
+      "wasmPath": "/circuits/RoleProof_js/RoleProof.wasm",
+      "zkeyPath": "/circuits/RoleProof_0000.zkey"
+    },
+    "SpeciesProof": {
+      "wasmPath": "/circuits/SpeciesProof_js/SpeciesProof.wasm",
+      "zkeyPath": "/circuits/SpeciesProof_0000.zkey"
+    },
+    "GeographicProof": {
+      "wasmPath": "/circuits/GeographicProof_js/GeographicProof.wasm",
+      "zkeyPath": "/circuits/GeographicProof_0000.zkey"
+    },
+    "DistributorValidation": {
+      "wasmPath": "/circuits/DistributorValidation_js/DistributorValidation.wasm",
+      "zkeyPath": "/circuits/DistributorValidation_0000.zkey"
+    },
+    "LotSplit": {
+      "wasmPath": "/circuits/LotSplit_js/LotSplit.wasm",
+      "zkeyPath": "/circuits/LotSplit_0000.zkey"
+    },
+    "LotMerge": {
+      "wasmPath": "/circuits/LotMerge_js/LotMerge.wasm",
+      "zkeyPath": "/circuits/LotMerge_0000.zkey"
+    },
+    "ProcessingQuality": {
+      "wasmPath": "/circuits/ProcessingQuality_js/ProcessingQuality.wasm",
+      "zkeyPath": "/circuits/ProcessingQuality_0000.zkey"
+    }
+  },
+  "testInputs": {
+    "RoleProof": {
+      "credentialScore": 85,
+      "minScore": 70
+    },
+    "SpeciesProof": {
+      "mlConfidence": 95,
+      "humanVerified": 1,
+      "minConfidence": 85
+    },
+    "GeographicProof": {
+      "latitude": 10850,
+      "longitude": 76271,
+      "allowedZone": 1001
+    },
+    "DistributorValidation": {
+      "batchQuality": 88,
+      "logisticsScore": 92,
+      "priceOptimal": 1
+    },
+    "LotSplit": {
+      "originalQuality": 85,
+      "splitRatio": [
+        50,
+        30,
+        20
+      ],
+      "qualityPreserved": 1
+    }
+  }
+}

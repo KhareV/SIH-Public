@@ -197,7 +197,7 @@ const QualityFingerprintingPage = () => {
         "Approved for premium grading",
         "Suitable for export market",
       ],
-      geminiModel: "gemini-1.5-pro",
+      geminiModel: "gemini-2.0-pro",
       timestamp: new Date().toISOString(),
     };
 
@@ -1417,7 +1417,7 @@ const QualityFingerprintingPage = () => {
                         <div className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl">
                           <span className="text-slate-300">Model Version:</span>
                           <span className="text-cyan-400 font-bold">
-                            gemini-1.5-pro
+                            gemini-2.0-pro
                           </span>
                         </div>
                         <div className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl">
