@@ -1,43 +1,44 @@
+import { MongoClient } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
-import fs from "fs/promises";
-import path from "path";
+
+const uri = process.env.NEXT_MONGODB_URI;
+const dbName = "SIH";
+const collectionName = "user-onboarding-data";
+
+if (!uri) {
+  throw new Error(
+    "Please define the NEXT_MONGODB_URI environment variable inside .env.local"
+  );
+}
+
+let client: MongoClient;
+let clientPromise: Promise<MongoClient>;
+
+if (process.env.NODE_ENV === "development") {
+  let globalWithMongo = global as typeof globalThis & {
+    _mongoClientPromise?: Promise<MongoClient>;
+  };
+
+  if (!globalWithMongo._mongoClientPromise) {
+    client = new MongoClient(uri);
+    globalWithMongo._mongoClientPromise = client.connect();
+  }
+  clientPromise = globalWithMongo._mongoClientPromise;
+} else {
+  client = new MongoClient(uri);
+  clientPromise = client.connect();
+}
 
 export async function POST(req: NextRequest) {
   try {
     const userData = await req.json();
 
-    // Path to the onboarding data file
-    const dataPath = path.join(
-      process.cwd(),
-      "public",
-      "data",
-      "onboarding-data.json"
-    );
+    // Connect to MongoDB
+    const client = await clientPromise;
+    const db = client.db(dbName);
+    const collection = db.collection(collectionName);
 
-    // Read existing onboarding data
-    let onboardingData;
-    try {
-      const fileContents = await fs.readFile(dataPath, "utf8");
-      onboardingData = JSON.parse(fileContents);
-    } catch (error) {
-      // If file doesn't exist, create a default structure
-      onboardingData = {
-        users: [],
-        onboardingStats: {
-          totalUsers: 0,
-          completedOnboarding: 0,
-          verificationSuccess: "98.7%",
-          averageCompletionTime: "12 mins",
-          completionRate: "94.2%",
-        },
-        systemInfo: {
-          currentDateTime: new Date().toISOString(),
-          version: "2.1.0",
-        },
-      };
-    }
-
-    // Add new user to the users array
+    // Create the user document
     const newUser = {
       ...userData,
       id: userData.userId,
@@ -45,31 +46,34 @@ export async function POST(req: NextRequest) {
       updatedAt: new Date().toISOString(),
     };
 
-    onboardingData.users.push(newUser);
+    // Insert the user data into MongoDB
+    const result = await collection.insertOne(newUser);
 
-    // Update stats
-    onboardingData.onboardingStats.totalUsers += 1;
-    onboardingData.onboardingStats.completedOnboarding += 1;
-    onboardingData.systemInfo.currentDateTime = new Date().toISOString();
-
-    // Ensure directory exists
-    const dir = path.dirname(dataPath);
-    await fs.mkdir(dir, { recursive: true });
-
-    // Write back to file
-    await fs.writeFile(dataPath, JSON.stringify(onboardingData, null, 2));
+    // Also update Clerk user metadata to mark onboarding as completed
+    // This will help with the authentication flow
+    try {
+      // You might want to update the Clerk user here if needed
+      // const { clerkClient } = require('@clerk/nextjs/server');
+      // await clerkClient.users.updateUserMetadata(userData.clerkUserId, {
+      //   unsafeMetadata: { onboardingCompleted: true }
+      // });
+    } catch (clerkError) {
+      console.warn("Could not update Clerk metadata:", clerkError);
+      // Don't fail the request if Clerk update fails
+    }
 
     return NextResponse.json({
       success: true,
-      message: "User data saved successfully",
+      message: "User data saved successfully to MongoDB",
       userId: userData.userId,
+      mongoId: result.insertedId,
     });
   } catch (error) {
-    console.error("Error saving user data:", error);
+    console.error("Error saving user data to MongoDB:", error);
     return NextResponse.json(
       {
         success: false,
-        message: "Error saving user data",
+        message: "Error saving user data to MongoDB",
         error: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }

@@ -78,9 +78,6 @@ import {
   Database,
 } from "lucide-react";
 
-// Import dashboard data
-import dashboardData from "../../public/data/user-dashboard-data.json";
-
 // Custom tooltip for charts
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
@@ -161,14 +158,11 @@ const UserDashboardPage = () => {
   const { isSignedIn, isLoaded: authLoaded } = useAuth();
 
   const [activeView, setActiveView] = useState("overview");
-  const [selectedProject, setSelectedProject] = useState(
-    dashboardData.activeProjects[0]
-  );
-  const [notifications, setNotifications] = useState(
-    dashboardData.notifications
-  );
+  const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const [isProfileExpanded, setIsProfileExpanded] = useState(false);
   const [trailKey, setTrailKey] = useState(0);
+  const [dashboardData, setDashboardData] = useState<any>(null);
 
   const heroRef = useRef<HTMLDivElement>(null);
   const dashboardRef = useRef<HTMLDivElement>(null);
@@ -184,17 +178,78 @@ const UserDashboardPage = () => {
     );
   };
 
-  // Real-time updates simulation
+  // Fetch dashboard data from MongoDB
   useEffect(() => {
+    const fetchData = async () => {
+      if (user) {
+        try {
+          const response = await fetch("/api/user-dashboard");
+          if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+              const mongoData = result.data;
+              const transformedData = {
+                userProfile: {
+                  ...mongoData,
+                  OushadhiChainScore: mongoData.OushadhiChainScore || 850,
+                  profileCompleteness: mongoData.profileCompleteness || 95,
+                  memberSince: new Date(
+                    mongoData.registrationDate
+                  ).getFullYear(),
+                  verificationStatus: mongoData.status,
+                  onboardingDate: mongoData.registrationDate,
+                  lastLogin: new Date().toISOString(),
+                  accountStatus: mongoData.status,
+                },
+                activeProjects: [],
+                recentActivity: [],
+                notifications: [],
+                dashboardStats: {
+                  activeTraces: 0,
+                  networkConnections: 0,
+                  qrScans: 0,
+                  totalTraces: 0,
+                  qualityTests: 0,
+                  collaborations: 0,
+                  dataPoints: 0,
+                },
+                quickActions: [],
+                achievements: [],
+                networkConnections: [],
+              };
+              setDashboardData(transformedData);
+              setNotifications(transformedData.notifications);
+              if (transformedData.activeProjects.length > 0) {
+                setSelectedProject(transformedData.activeProjects[0]);
+              } else {
+                setSelectedProject(null);
+              }
+            } else {
+              console.error("Failed to fetch user data:", result.message);
+              setDashboardData(null);
+            }
+          } else {
+            console.error("Failed to fetch user data:", response.statusText);
+            setDashboardData(null);
+          }
+        } catch (error) {
+          console.error("Error fetching user data:", error);
+          setDashboardData(null);
+        }
+      }
+    };
+
+    fetchData();
+
     const interval = setInterval(() => {
       setTrailKey((prev) => prev + 1);
     }, 30000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [user]);
 
   // Loading state
-  if (!authLoaded || !userLoaded) {
+  if (!authLoaded || !userLoaded || !dashboardData) {
     return (
       <Layout>
         <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900/10 to-slate-900 text-white flex items-center justify-center">
@@ -910,127 +965,131 @@ const UserDashboardPage = () => {
                   </div>
 
                   {/* Selected Project Details */}
-                  <div className="bg-gradient-to-br from-slate-800/80 via-blue-900/20 to-slate-800/80 backdrop-blur-xl rounded-3xl border-2 border-blue-500/30 p-8 shadow-2xl">
-                    <h3 className="text-3xl font-bold text-white mb-8 flex items-center gap-4">
-                      <FileText className="w-8 h-8 text-blue-400" />
-                      {selectedProject.name} - Detailed Overview
-                    </h3>
+                  {selectedProject && (
+                    <div className="bg-gradient-to-br from-slate-800/80 via-blue-900/20 to-slate-800/80 backdrop-blur-xl rounded-3xl border-2 border-blue-500/30 p-8 shadow-2xl">
+                      <h3 className="text-3xl font-bold text-white mb-8 flex items-center gap-4">
+                        <FileText className="w-8 h-8 text-blue-400" />
+                        {selectedProject.name} - Detailed Overview
+                      </h3>
 
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-                      {/* Project Information */}
-                      <div>
-                        <h4 className="text-2xl font-bold text-white mb-6">
-                          Project Details
-                        </h4>
+                      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                        {/* Project Information */}
+                        <div>
+                          <h4 className="text-2xl font-bold text-white mb-6">
+                            Project Details
+                          </h4>
 
-                        <div className="space-y-4">
-                          <div className="p-4 bg-slate-700/30 rounded-xl">
-                            <h5 className="text-lg font-semibold text-white mb-2">
-                              Project Type
-                            </h5>
-                            <p className="text-blue-400 font-semibold">
-                              {selectedProject.type}
-                            </p>
-                          </div>
-
-                          <div className="p-4 bg-slate-700/30 rounded-xl">
-                            <h5 className="text-lg font-semibold text-white mb-2">
-                              Description
-                            </h5>
-                            <p className="text-slate-300">
-                              {selectedProject.description}
-                            </p>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-4">
-                            <div className="text-center p-4 bg-emerald-500/10 rounded-xl">
-                              <div className="text-2xl font-bold text-emerald-400 mb-1">
-                                {selectedProject.totalTraces}
-                              </div>
-                              <div className="text-slate-400 text-sm">
-                                Total Traces
-                              </div>
-                            </div>
-                            <div className="text-center p-4 bg-blue-500/10 rounded-xl">
-                              <div className="text-2xl font-bold text-blue-400 mb-1">
-                                {selectedProject.activeTraces}
-                              </div>
-                              <div className="text-slate-400 text-sm">
-                                Active Traces
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Project Progress Visualization */}
-                      <div className="space-y-6">
-                        {/* 3D Project Model */}
-                        <div className="relative h-64 rounded-2xl overflow-hidden">
-                          <div className="absolute inset-0 opacity-20">
-                            <ImageTrail
-                              key={trailKey}
-                              items={trailImages}
-                              variant={1}
-                            />
-                          </div>
-                          <Orb
-                            hoverIntensity={0.9}
-                            rotateOnHover={true}
-                            hue={240}
-                            forceHoverState={false}
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end justify-center p-6">
-                            <div className="text-center">
-                              <h4 className="text-2xl font-bold text-white mb-2">
-                                3D Project Visualization
-                              </h4>
-                              <p className="text-slate-200">
-                                {selectedProject.name}
+                          <div className="space-y-4">
+                            <div className="p-4 bg-slate-700/30 rounded-xl">
+                              <h5 className="text-lg font-semibold text-white mb-2">
+                                Project Type
+                              </h5>
+                              <p className="text-blue-400 font-semibold">
+                                {selectedProject.type}
                               </p>
-                              <div className="mt-3 px-4 py-2 bg-blue-600/80 rounded-xl">
-                                <span className="text-white font-semibold">
-                                  {selectedProject.progress}% Complete
-                                </span>
+                            </div>
+
+                            <div className="p-4 bg-slate-700/30 rounded-xl">
+                              <h5 className="text-lg font-semibold text-white mb-2">
+                                Description
+                              </h5>
+                              <p className="text-slate-300">
+                                {selectedProject.description}
+                              </p>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="text-center p-4 bg-emerald-500/10 rounded-xl">
+                                <div className="text-2xl font-bold text-emerald-400 mb-1">
+                                  {selectedProject.totalTraces}
+                                </div>
+                                <div className="text-slate-400 text-sm">
+                                  Total Traces
+                                </div>
+                              </div>
+                              <div className="text-center p-4 bg-blue-500/10 rounded-xl">
+                                <div className="text-2xl font-bold text-blue-400 mb-1">
+                                  {selectedProject.activeTraces}
+                                </div>
+                                <div className="text-slate-400 text-sm">
+                                  Active Traces
+                                </div>
                               </div>
                             </div>
                           </div>
                         </div>
 
-                        {/* Timeline */}
-                        <div className="space-y-3">
-                          <div className="flex justify-between">
-                            <span className="text-slate-300">Start Date:</span>
-                            <span className="text-white font-semibold">
-                              {selectedProject.startDate}
-                            </span>
+                        {/* Project Progress Visualization */}
+                        <div className="space-y-6">
+                          {/* 3D Project Model */}
+                          <div className="relative h-64 rounded-2xl overflow-hidden">
+                            <div className="absolute inset-0 opacity-20">
+                              <ImageTrail
+                                key={trailKey}
+                                items={trailImages}
+                                variant={1}
+                              />
+                            </div>
+                            <Orb
+                              hoverIntensity={0.9}
+                              rotateOnHover={true}
+                              hue={240}
+                              forceHoverState={false}
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end justify-center p-6">
+                              <div className="text-center">
+                                <h4 className="text-2xl font-bold text-white mb-2">
+                                  3D Project Visualization
+                                </h4>
+                                <p className="text-slate-200">
+                                  {selectedProject.name}
+                                </p>
+                                <div className="mt-3 px-4 py-2 bg-blue-600/80 rounded-xl">
+                                  <span className="text-white font-semibold">
+                                    {selectedProject.progress}% Complete
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-slate-300">
-                              Est. Completion:
-                            </span>
-                            <span className="text-amber-400 font-semibold">
-                              {selectedProject.estimatedCompletion}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-slate-300">
-                              Budget Allocated:
-                            </span>
-                            <span className="text-emerald-400 font-semibold">
-                              {selectedProject.budget}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-slate-300">Team Size:</span>
-                            <span className="text-purple-400 font-semibold">
-                              {selectedProject.teamMembers} members
-                            </span>
+
+                          {/* Timeline */}
+                          <div className="space-y-3">
+                            <div className="flex justify-between">
+                              <span className="text-slate-300">
+                                Start Date:
+                              </span>
+                              <span className="text-white font-semibold">
+                                {selectedProject.startDate}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-slate-300">
+                                Est. Completion:
+                              </span>
+                              <span className="text-amber-400 font-semibold">
+                                {selectedProject.estimatedCompletion}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-slate-300">
+                                Budget Allocated:
+                              </span>
+                              <span className="text-emerald-400 font-semibold">
+                                {selectedProject.budget}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-slate-300">Team Size:</span>
+                              <span className="text-purple-400 font-semibold">
+                                {selectedProject.teamMembers} members
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  )}
                 </motion.div>
               )}
 

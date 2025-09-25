@@ -64,13 +64,58 @@ export async function POST(request: NextRequest) {
     }
 
     console.log("📧 Attempting to send email via Resend...");
-    const { data, error } = await resend.emails.send({
+
+    // Prepare attachments from Cloudinary URLs if available
+    const attachments = [];
+    if (emailData.cloudinaryUrls && Array.isArray(emailData.cloudinaryUrls)) {
+      console.log(
+        `📧 Processing ${emailData.cloudinaryUrls.length} images for attachments...`
+      );
+      // Download first 3 images from Cloudinary and prepare as attachments
+      for (let i = 0; i < Math.min(3, emailData.cloudinaryUrls.length); i++) {
+        try {
+          const imageUrl = emailData.cloudinaryUrls[i];
+          console.log(`📧 Downloading image ${i + 1}: ${imageUrl}`);
+          const response = await fetch(imageUrl);
+          if (response.ok) {
+            const buffer = await response.arrayBuffer();
+            const base64Content = Buffer.from(buffer).toString("base64");
+
+            // Extract filename from URL or use default
+            const filename =
+              emailData.imageAttachments?.[i]?.name ||
+              `trace_image_${i + 1}.jpg`;
+
+            attachments.push({
+              filename: filename,
+              content: base64Content,
+              type: "image/jpeg", // Default to JPEG, could be improved to detect actual type
+            });
+            console.log(`📧 Successfully prepared attachment: ${filename}`);
+          }
+        } catch (attachError) {
+          console.warn(
+            `📧 Failed to download image ${i + 1} for attachment:`,
+            attachError
+          );
+        }
+      }
+      console.log(`📧 Total attachments prepared: ${attachments.length}`);
+    } else {
+      console.log("📧 No Cloudinary URLs provided for attachments");
+    }
+
+    const emailPayload = {
       from: "Ayurvedic Trace <onboarding@resend.dev>",
       to: [emailData.userEmail],
       subject: emailContent.subject,
       html: emailContent.html,
       text: emailContent.text,
-    });
+      ...(attachments.length > 0 && { attachments }),
+    };
+
+    console.log(`📧 Sending email with ${attachments.length} attachments...`);
+    const { data, error } = await resend.emails.send(emailPayload);
 
     if (error) {
       console.error("❌ Email sending error:", error);

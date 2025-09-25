@@ -8,6 +8,36 @@ export interface TraceEmailData {
   location: string;
   description: string;
   submissionTime: string;
+  // New fields for image attachments
+  cloudinaryUrls?: string[];
+  imageAttachments?: Array<{
+    name: string;
+    url?: string;
+    type: string;
+  }>;
+  imageCount?: number;
+  // Additional fields from new-trace form
+  category?: string;
+  supplier?: string;
+  manufacturingDate?: string;
+  expiryDate?: string;
+  stakeholders?: Array<any>;
+  estimatedDuration?: string;
+  qualityParameters?: Record<string, any>;
+  blockchainHash?: string;
+  qrCodeUrl?: string;
+}
+
+export interface VerificationEmailData {
+  userName: string;
+  userEmail: string;
+  traceId: string;
+  productName: string;
+  verified: boolean;
+  confidence: number;
+  analysis: string;
+  verificationDate: string;
+  aiDetails?: any;
 }
 
 export const generateTraceSubmissionEmail = (data: TraceEmailData) => {
@@ -320,6 +350,26 @@ export const generateTraceSubmissionEmail = (data: TraceEmailData) => {
                         <span class="detail-label">Status</span>
                         <span class="detail-value status-badge">Under Review</span>
                     </div>
+                    ${
+                      data.imageCount
+                        ? `
+                    <div class="detail-item">
+                        <span class="detail-label">Images Attached</span>
+                        <span class="detail-value">${data.imageCount} product images</span>
+                    </div>
+                    `
+                        : ""
+                    }
+                    ${
+                      data.blockchainHash
+                        ? `
+                    <div class="detail-item">
+                        <span class="detail-label">Blockchain Hash</span>
+                        <span class="detail-value" style="font-family: monospace; font-size: 12px;">${data.blockchainHash}</span>
+                    </div>
+                    `
+                        : ""
+                    }
                 </div>
                 ${
                   description
@@ -332,6 +382,41 @@ export const generateTraceSubmissionEmail = (data: TraceEmailData) => {
                     : ""
                 }
             </div>
+            
+            ${
+              data.cloudinaryUrls && data.cloudinaryUrls.length > 0
+                ? `
+            <div class="trace-details">
+                <h3>
+                    <span class="icon package-icon"></span>
+                    Product Images (${
+                      data.imageCount || data.cloudinaryUrls.length
+                    })
+                </h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 15px;">
+                    ${data.cloudinaryUrls
+                      .slice(0, 3)
+                      .map(
+                        (url: string, index: number) => `
+                    <div style="text-align: center;">
+                        <img src="${url}" alt="Product Image ${
+                          index + 1
+                        }" style="width: 100%; max-width: 150px; height: 150px; object-fit: cover; border-radius: 8px; border: 2px solid #e2e8f0;">
+                        <p style="margin: 8px 0 0 0; font-size: 12px; color: #6a737d;">Image ${
+                          index + 1
+                        }</p>
+                    </div>
+                    `
+                      )
+                      .join("")}
+                </div>
+                <p style="margin: 15px 0 0 0; font-size: 14px; color: #6a737d; text-align: center;">
+                    <strong>Note:</strong> High-resolution images are attached to this email for your records.
+                </p>
+            </div>
+            `
+                : ""
+            }
             
             <div class="timeline">
                 <h4>⏱️ Expected Timeline</h4>
@@ -393,8 +478,18 @@ Trace Details:
 - Location: ${location || "Not specified"}
 - Submission Time: ${submissionTime}
 - Status: Under Review
+${data.imageCount ? `- Images Attached: ${data.imageCount} product images` : ""}
+${data.blockchainHash ? `- Blockchain Hash: ${data.blockchainHash}` : ""}
 
 ${description ? `Description: ${description}` : ""}
+
+${
+  data.cloudinaryUrls && data.cloudinaryUrls.length > 0
+    ? `Product Images: ${
+        data.imageCount || data.cloudinaryUrls.length
+      } high-resolution images are attached to this email for your records.`
+    : ""
+}
 
 Expected Timeline:
 Our team typically reviews submissions within 24-48 hours. You'll receive email notifications for any status updates.
@@ -408,6 +503,471 @@ What Happens Next:
 
 Need Help?
 Email: support@ayurvedictrace.com
+Phone: +1 (555) 123-4567
+Reference ID: ${traceId}
+
+© 2025 Ayurvedic Trace Management System
+    `,
+  };
+};
+
+export const generateVerificationAcceptedEmail = (
+  data: VerificationEmailData
+) => {
+  const {
+    userName,
+    traceId,
+    productName,
+    confidence,
+    analysis,
+    verificationDate,
+    aiDetails,
+  } = data;
+
+  return {
+    subject: `✅ Verification Complete - ${productName} Approved (${traceId})`,
+    html: `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Verification - Approved</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8fafc;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .header {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+            position: relative;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .header .subtitle {
+            margin: 10px 0 0 0;
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        .content {
+            background: white;
+            padding: 40px 30px;
+        }
+        .status-badge {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            display: inline-block;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .verification-details {
+            background: #f0fff4;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 25px 0;
+            border: 2px solid #10B981;
+        }
+        .confidence-score {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .analysis {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #10B981;
+        }
+        .footer {
+            background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎉 Product Verification Complete</h1>
+            <p class="subtitle">Your product has been approved!</p>
+        </div>
+        
+        <div class="content">
+            <div class="status-badge">
+                ✅ APPROVED - Product Verified Successfully
+            </div>
+            
+            <p>Hello <strong>${userName}</strong>! 👋</p>
+            
+            <p>Excellent news! Your product trace has successfully passed our AI verification process.</p>
+            
+            <div class="verification-details">
+                <h3>📋 Verification Results</h3>
+                <p><strong>Product:</strong> ${productName}</p>
+                <p><strong>Trace ID:</strong> ${traceId}</p>
+                <p><strong>Verification Date:</strong> ${verificationDate}</p>
+                
+                <div class="confidence-score">
+                    ${confidence}% Match Confidence
+                </div>
+            </div>
+            
+            <div class="analysis">
+                <h4>🔍 AI Analysis Report</h4>
+                <p>${analysis}</p>
+                
+                ${
+                  aiDetails &&
+                  aiDetails.matchingFactors &&
+                  aiDetails.matchingFactors.length > 0
+                    ? `
+                <div style="margin-top: 15px;">
+                    <strong>✅ Matching Factors:</strong>
+                    <ul>
+                        ${aiDetails.matchingFactors
+                          .map((factor: string) => `<li>${factor}</li>`)
+                          .join("")}
+                    </ul>
+                </div>
+                `
+                    : ""
+                }
+            </div>
+            
+            <div style="background: #e6fffa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <h4>🚀 What Happens Next?</h4>
+                <ul>
+                    <li><strong>✅ Approved Status:</strong> Your product is now in our approved traces database</li>
+                    <li><strong>🔗 Blockchain Record:</strong> Permanent verification record created</li>
+                    <li><strong>📊 Dashboard Access:</strong> View your approved traces in the dashboard</li>
+                    <li><strong>🤝 Stakeholder Access:</strong> Authorized parties can now view verification status</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p><strong>🎉 Congratulations on your successful verification!</strong></p>
+            <p>Your commitment to quality and transparency in the Ayurvedic supply chain is appreciated.</p>
+            <p style="font-size: 12px; opacity: 0.7; margin-top: 15px;">
+                © 2025 Ayurvedic Trace Management System - AI-Powered Verification
+            </p>
+        </div>
+    </div>
+</body>
+</html>
+    `,
+    text: `
+✅ PRODUCT VERIFICATION - APPROVED
+
+Hello ${userName}!
+
+Great news! Your product trace has successfully passed our AI verification process.
+
+Verification Results:
+- Product: ${productName}
+- Trace ID: ${traceId}
+- Verification Date: ${verificationDate}
+- Confidence Score: ${confidence}%
+
+AI Analysis: ${analysis}
+
+${
+  aiDetails && aiDetails.matchingFactors
+    ? `
+Matching Factors:
+${aiDetails.matchingFactors.map((factor: string) => `- ${factor}`).join("\n")}
+`
+    : ""
+}
+
+What Happens Next:
+✅ Your product is now in our approved traces database
+🔗 Permanent verification record created on blockchain
+📊 View your approved traces in the dashboard
+🤝 Authorized parties can now view verification status
+
+Congratulations on your successful verification!
+
+© 2025 Ayurvedic Trace Management System
+    `,
+  };
+};
+
+export const generateVerificationRejectedEmail = (
+  data: VerificationEmailData
+) => {
+  const {
+    userName,
+    traceId,
+    productName,
+    confidence,
+    analysis,
+    verificationDate,
+    aiDetails,
+  } = data;
+
+  return {
+    subject: `❌ Verification Review Required - ${productName} (${traceId})`,
+    html: `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Verification - Review Required</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8fafc;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .header {
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .header .subtitle {
+            margin: 10px 0 0 0;
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        .content {
+            background: white;
+            padding: 40px 30px;
+        }
+        .status-badge {
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            display: inline-block;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .verification-details {
+            background: #fef2f2;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 25px 0;
+            border: 2px solid #EF4444;
+        }
+        .confidence-score {
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .analysis {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #EF4444;
+        }
+        .next-steps {
+            background: #fef3cd;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #F59E0B;
+        }
+        .footer {
+            background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Verification Review Required</h1>
+            <p class="subtitle">Additional verification needed</p>
+        </div>
+        
+        <div class="content">
+            <div class="status-badge">
+                ⚠️ REQUIRES REVIEW - Manual Verification Needed
+            </div>
+            
+            <p>Hello <strong>${userName}</strong>,</p>
+            
+            <p>Thank you for submitting your product trace. Our AI verification system has completed its analysis and determined that additional manual review is required.</p>
+            
+            <div class="verification-details">
+                <h3>📋 Verification Results</h3>
+                <p><strong>Product:</strong> ${productName}</p>
+                <p><strong>Trace ID:</strong> ${traceId}</p>
+                <p><strong>Verification Date:</strong> ${verificationDate}</p>
+                
+                <div class="confidence-score">
+                    ${confidence}% Match Confidence
+                </div>
+                
+                <p><strong>Status:</strong> Requires Manual Review</p>
+            </div>
+            
+            <div class="analysis">
+                <h4>🔍 AI Analysis Report</h4>
+                <p>${analysis}</p>
+                
+                ${
+                  aiDetails &&
+                  aiDetails.concerningFactors &&
+                  aiDetails.concerningFactors.length > 0
+                    ? `
+                <div style="margin-top: 15px;">
+                    <strong>⚠️ Areas of Concern:</strong>
+                    <ul>
+                        ${aiDetails.concerningFactors
+                          .map((factor: string) => `<li>${factor}</li>`)
+                          .join("")}
+                    </ul>
+                </div>
+                `
+                    : ""
+                }
+                
+                ${
+                  aiDetails && aiDetails.recommendations
+                    ? `
+                <div style="margin-top: 15px;">
+                    <strong>💡 Recommendations:</strong>
+                    <p>${aiDetails.recommendations}</p>
+                </div>
+                `
+                    : ""
+                }
+            </div>
+            
+            <div class="next-steps">
+                <h4>📋 Next Steps</h4>
+                <ul>
+                    <li><strong>Manual Review:</strong> Our quality team will review your submission within 24-48 hours</li>
+                    <li><strong>Additional Information:</strong> We may contact you for clarification or additional images</li>
+                    <li><strong>Resubmission:</strong> You may resubmit with improved images or documentation</li>
+                    <li><strong>Appeal Process:</strong> Contact support if you believe this decision is incorrect</li>
+                </ul>
+            </div>
+            
+            <div style="background: #e6fffa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                <h4>🤝 Need Help?</h4>
+                <p>Our support team is here to help you improve your submission:</p>
+                <p><strong>Email:</strong> verification@ayurvedictrace.com</p>
+                <p><strong>Phone:</strong> +1 (555) 123-4567</p>
+                <p><strong>Reference ID:</strong> ${traceId}</p>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p><strong>We're committed to maintaining the highest quality standards.</strong></p>
+            <p>This review process ensures the integrity of our Ayurvedic supply chain verification system.</p>
+            <p style="font-size: 12px; opacity: 0.7; margin-top: 15px;">
+                © 2025 Ayurvedic Trace Management System - AI-Powered Verification
+            </p>
+        </div>
+    </div>
+</body>
+</html>
+    `,
+    text: `
+⚠️ PRODUCT VERIFICATION - REVIEW REQUIRED
+
+Hello ${userName},
+
+Thank you for submitting your product trace. Our AI verification system has completed its analysis and determined that additional manual review is required.
+
+Verification Results:
+- Product: ${productName}
+- Trace ID: ${traceId}
+- Verification Date: ${verificationDate}
+- Confidence Score: ${confidence}%
+- Status: Requires Manual Review
+
+AI Analysis: ${analysis}
+
+${
+  aiDetails && aiDetails.concerningFactors
+    ? `
+Areas of Concern:
+${aiDetails.concerningFactors.map((factor: string) => `- ${factor}`).join("\n")}
+`
+    : ""
+}
+
+${
+  aiDetails && aiDetails.recommendations
+    ? `
+Recommendations: ${aiDetails.recommendations}
+`
+    : ""
+}
+
+Next Steps:
+- Manual Review: Our quality team will review within 24-48 hours
+- Additional Information: We may contact you for clarification
+- Resubmission: You may resubmit with improved documentation
+- Appeal Process: Contact support if needed
+
+Need Help?
+Email: verification@ayurvedictrace.com
 Phone: +1 (555) 123-4567
 Reference ID: ${traceId}
 
