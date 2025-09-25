@@ -16,6 +16,12 @@
     "@react-three/drei": "^10.0.6",
     "@react-three/fiber": "^9.1.2",
     "@studio-freight/lenis": "^1.0.42",
+    "@tanstack/query-core": "^5.90.2",
+    "@tanstack/react-query": "^5.90.2",
+    "@wagmi/core": "^2.21.1",
+    "@web3modal/ethereum": "^2.7.1",
+    "@web3modal/react": "^2.7.1",
+    "ethers": "^5.7.2",
     "framer-motion": "^12.23.12",
     "gsap": "^3.13.0",
     "lucide-react": "^0.501.0",
@@ -28,6 +34,9 @@
     "react-icons": "^5.5.0",
     "recharts": "^3.1.2",
     "resend": "^6.1.0",
+    "snarkjs": "^0.7.5",
+    "viem": "^2.37.8",
+    "wagmi": "^2.17.4",
     "webpack": "^5.101.3"
   },
   "devDependencies": {
