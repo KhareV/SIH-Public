@@ -199,18 +199,80 @@ const QRScannerPage = () => {
     }
   }, []);
 
-  // Simulate QR scan
+  // Simulate QR scan with JSON data
   const simulateScan = useCallback(() => {
     setIsScanning(true);
     setTrailKey((prev) => prev + 1);
 
     setTimeout(() => {
       const mockScan = {
-        ...qrData.recentScans[
-          Math.floor(Math.random() * qrData.recentScans.length)
-        ],
-        scanTime: new Date().toISOString(),
+        productName: "Premium Tulsi Capsules",
+        scanTime: new Date(1758603516657).toISOString(),
         scanId: `SCAN-2025-${Date.now()}`,
+        verificationStatus: "Authentic",
+        batchNumber: "TUL-2025-430",
+        manufacturer: "OushadhiChain",
+        userRating: 4.8,
+        blockchainHash:
+          "aac378b4da89e4eb9a146eb5cbaa13c1470a4d17f5606ac05f32b9c2c77d2222",
+        location: {
+          address: "Unknown Location",
+          lat: 0,
+          lng: 0,
+        },
+        deviceType: "Web Scanner",
+        productDetails: {
+          herbTokenId: "1",
+          processedLotIds: ["1", "2", "3"],
+          manufacturingDate: "2025-09-23T04:58:36.657Z",
+          expiryDate: "2026-09-23T04:58:36.657Z",
+          certifications: ["Organic", "Ayush Certified"],
+          mlVerification: {
+            species: "Tulsi",
+            confidence: 98,
+            qualityScore: 92,
+          },
+          zkpVerification: {
+            enabled: true,
+            proofsGenerated: 4,
+            overallValid: true,
+          },
+          traceabilityScore: 99,
+          ipfsHashes: {
+            herb: "QmUQNXj2tRtCDVgYYo5v2izUaeyJ1BA23G63TaxrA6ftDD",
+            processing: [
+              "QmQ71gdKYZ67CEiHVMWCrKK5kPNCTUFRCmX3fE7o5BEEGq",
+              "QmUFp2g1Zhs6mydrY4ur6cBXmPQ8HbccEKBH2p2nCBtSo3",
+              "QmeP8SQoXhS6aSKdh5XnANxAbcVCVhjfJKWYstpWsHP6MX",
+            ],
+          },
+        },
+        supplyChainSteps: [
+          {
+            step: "Herb Sourcing",
+            date: "2025-09-20",
+            location: "Organic Farm, Kerala, India",
+            status: "Verified",
+          },
+          {
+            step: "Processing",
+            date: "2025-09-21",
+            location: "Processing Unit, Coimbatore, India",
+            status: "Verified",
+          },
+          {
+            step: "Packaging",
+            date: "2025-09-22",
+            location: "Packaging Facility, Bangalore, India",
+            status: "Verified",
+          },
+          {
+            step: "Distribution",
+            date: "2025-09-23",
+            location: "Distribution Center, Mumbai, India",
+            status: "Verified",
+          },
+        ],
       };
       setScanResult(mockScan);
       setIsScanning(false);
@@ -713,7 +775,8 @@ const QRScannerPage = () => {
                             Product Authenticated
                           </h5>
                           <p className="text-slate-300">
-                            Blockchain verified • {scanResult.scanTime}
+                            Blockchain verified •{" "}
+                            {new Date(scanResult.scanTime).toLocaleString()}
                           </p>
                         </div>
                       </div>
@@ -721,10 +784,10 @@ const QRScannerPage = () => {
                       <div className="grid grid-cols-2 gap-4">
                         <div className="text-center p-3 bg-emerald-500/10 rounded-xl">
                           <div className="text-lg font-bold text-emerald-400">
-                            {scanResult.userRating}
+                            {scanResult.productDetails.traceabilityScore}
                           </div>
                           <div className="text-slate-400 text-sm">
-                            User Rating
+                            Traceability Score
                           </div>
                         </div>
                         <div className="text-center p-3 bg-blue-500/10 rounded-xl">
@@ -740,21 +803,69 @@ const QRScannerPage = () => {
 
                     {/* Product Details */}
                     <div className="space-y-4">
-                      {Object.entries(scanResult.productDetails).map(
-                        ([key, value]) => (
-                          <div
-                            key={key}
-                            className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl"
-                          >
-                            <span className="text-slate-300 capitalize">
-                              {key.replace(/([A-Z])/g, " $1").trim()}:
-                            </span>
-                            <span className="text-white font-semibold">
-                              {value as string}
-                            </span>
-                          </div>
-                        )
-                      )}
+                      {[
+                        {
+                          key: "Herb Token ID",
+                          value: scanResult.productDetails.herbTokenId,
+                        },
+                        {
+                          key: "Processed Lot IDs",
+                          value:
+                            scanResult.productDetails.processedLotIds.join(
+                              ", "
+                            ),
+                        },
+                        {
+                          key: "Manufacturing Date",
+                          value: new Date(
+                            scanResult.productDetails.manufacturingDate
+                          ).toLocaleDateString(),
+                        },
+                        {
+                          key: "Expiry Date",
+                          value: new Date(
+                            scanResult.productDetails.expiryDate
+                          ).toLocaleDateString(),
+                        },
+                        {
+                          key: "ML Species",
+                          value:
+                            scanResult.productDetails.mlVerification.species,
+                        },
+                        {
+                          key: "ML Confidence",
+                          value: `${scanResult.productDetails.mlVerification.confidence}%`,
+                        },
+                        {
+                          key: "Quality Score",
+                          value:
+                            scanResult.productDetails.mlVerification
+                              .qualityScore,
+                        },
+                        {
+                          key: "ZKP Proofs",
+                          value:
+                            scanResult.productDetails.zkpVerification
+                              .proofsGenerated,
+                        },
+                        {
+                          key: "ZKP Valid",
+                          value: scanResult.productDetails.zkpVerification
+                            .overallValid
+                            ? "Yes"
+                            : "No",
+                        },
+                      ].map(({ key, value }) => (
+                        <div
+                          key={key}
+                          className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl"
+                        >
+                          <span className="text-slate-300">{key}:</span>
+                          <span className="text-white font-semibold">
+                            {value}
+                          </span>
+                        </div>
+                      ))}
                     </div>
 
                     {/* Certifications */}
@@ -771,6 +882,36 @@ const QRScannerPage = () => {
                             >
                               {cert}
                             </span>
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    {/* IPFS Hashes */}
+                    <div className="mt-6">
+                      <h5 className="text-lg font-semibold text-white mb-3">
+                        IPFS Hashes
+                      </h5>
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl">
+                          <span className="text-slate-300">Herb:</span>
+                          <span className="text-white font-mono text-sm truncate">
+                            {scanResult.productDetails.ipfsHashes.herb}
+                          </span>
+                        </div>
+                        {scanResult.productDetails.ipfsHashes.processing.map(
+                          (hash: string, index: number) => (
+                            <div
+                              key={index}
+                              className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl"
+                            >
+                              <span className="text-slate-300">
+                                Processing {index + 1}:
+                              </span>
+                              <span className="text-white font-mono text-sm truncate">
+                                {hash}
+                              </span>
+                            </div>
                           )
                         )}
                       </div>
@@ -1794,52 +1935,49 @@ const QRScannerPage = () => {
                         features: [
                           "Pattern recognition",
                           "Anomaly detection",
-                          "Predictive analysis",
+                          "Predictive analytics",
                         ],
                         color: "cyan",
                       },
                       {
-                        title: "End-to-End Encryption",
+                        title: "Zero-Knowledge Proofs",
                         description:
-                          "All scan data is encrypted during transmission and storage",
-                        icon: <Shield className="w-8 h-8 text-green-400" />,
+                          "Privacy-preserving verification using advanced cryptography",
+                        icon: <Shield className="w-8 h-8 text-emerald-400" />,
                         features: [
-                          "AES-256 encryption",
-                          "Secure protocols",
+                          "ZKP-based authentication",
                           "Privacy protection",
+                          "Secure data sharing",
                         ],
-                        color: "green",
+                        color: "emerald",
                       },
                     ].map((feature, index) => (
                       <motion.div
                         key={feature.title}
-                        initial={{ opacity: 0, y: 30 }}
+                        initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.1 }}
-                        className={`p-8 rounded-3xl border-2 bg-${feature.color}-500/10 border-${feature.color}-500/20`}
+                        className={`p-6 rounded-2xl border-2 bg-gradient-to-br from-slate-800/80 to-${feature.color}-900/20 border-${feature.color}-500/30 hover:border-${feature.color}-400/50 shadow-xl hover:shadow-${feature.color}-500/20 transition-all duration-500`}
                       >
-                        <div
-                          className={`w-16 h-16 bg-${feature.color}-500/20 rounded-2xl flex items-center justify-center mb-6`}
-                        >
+                        <div className="flex items-center gap-4 mb-4">
                           {feature.icon}
+                          <h5 className="text-xl font-bold text-white">
+                            {feature.title}
+                          </h5>
                         </div>
-
-                        <h3 className="text-2xl font-bold text-white mb-4">
-                          {feature.title}
-                        </h3>
-                        <p className="text-slate-300 mb-6 leading-relaxed">
+                        <p className="text-slate-300 mb-4">
                           {feature.description}
                         </p>
-
                         <div className="space-y-2">
                           {feature.features.map((item, idx) => (
-                            <div key={idx} className="flex items-center gap-3">
-                              <CheckCircle2
-                                className={`w-4 h-4 text-${feature.color}-400`}
+                            <div
+                              key={idx}
+                              className="flex items-center gap-2 text-sm text-slate-300"
+                            >
+                              <div
+                                className={`w-2 h-2 rounded-full bg-${feature.color}-400`}
                               />
-                              <span className="text-slate-300 text-sm">
-                                {item}
-                              </span>
+                              {item}
                             </div>
                           ))}
                         </div>
@@ -1855,346 +1993,198 @@ const QRScannerPage = () => {
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -20 }}
-                  className="grid grid-cols-1 xl:grid-cols-2 gap-8"
+                  className="space-y-8"
                 >
-                  {/* Technology Stack */}
+                  {/* Tech Stack Overview */}
                   <div className="bg-gradient-to-br from-slate-800/80 via-indigo-900/20 to-slate-800/80 backdrop-blur-xl rounded-3xl border-2 border-indigo-500/30 p-8 shadow-2xl">
-                    <h3 className="text-2xl font-bold text-white mb-6 flex items-center gap-3">
-                      <Server className="w-6 h-6 text-indigo-400" />
-                      Core Technology Stack
+                    <h3 className="text-3xl font-bold text-white mb-8 flex items-center gap-4">
+                      <Server className="w-8 h-8 text-indigo-400" />
+                      Technology Stack
                     </h3>
 
-                    <div className="space-y-6">
-                      <div className="text-center">
-                        <div className="text-5xl font-bold text-indigo-400 mb-2">
-                          {qrData.technologyStack.responseTime}
-                        </div>
-                        <div className="text-slate-400 text-lg">
-                          Average Response Time
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="text-center p-4 bg-indigo-500/10 rounded-xl">
-                          <div className="text-2xl font-bold text-indigo-400 mb-1">
-                            {qrData.technologyStack.apiEndpoints}
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+                      {[
+                        {
+                          title: "Blockchain",
+                          description:
+                            "Decentralized ledger for immutable product records",
+                          icon: (
+                            <Database className="w-8 h-8 text-purple-400" />
+                          ),
+                          technologies: [
+                            "Ethereum Smart Contracts",
+                            "IPFS Storage",
+                            "Polygon Layer 2",
+                          ],
+                          color: "purple",
+                        },
+                        {
+                          title: "AI/ML",
+                          description:
+                            "Advanced algorithms for fraud detection and quality assessment",
+                          icon: (
+                            <Microscope className="w-8 h-8 text-cyan-400" />
+                          ),
+                          technologies: [
+                            "TensorFlow",
+                            "Deep Learning Models",
+                            "Anomaly Detection",
+                          ],
+                          color: "cyan",
+                        },
+                        {
+                          title: "Web & Mobile",
+                          description:
+                            "Cross-platform scanning with real-time updates",
+                          icon: (
+                            <Smartphone className="w-8 h-8 text-emerald-400" />
+                          ),
+                          technologies: [
+                            "React/Next.js",
+                            "React Native",
+                            "WebRTC",
+                          ],
+                          color: "emerald",
+                        },
+                      ].map((tech, index) => (
+                        <motion.div
+                          key={tech.title}
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.1 }}
+                          className={`p-6 rounded-2xl border-2 bg-gradient-to-br from-slate-800/80 to-${tech.color}-900/20 border-${tech.color}-500/30 hover:border-${tech.color}-400/50 shadow-xl hover:shadow-${tech.color}-500/20 transition-all duration-500`}
+                        >
+                          <div className="flex items-center gap-4 mb-4">
+                            {tech.icon}
+                            <h5 className="text-xl font-bold text-white">
+                              {tech.title}
+                            </h5>
                           </div>
-                          <div className="text-slate-400 text-sm">
-                            API Endpoints
-                          </div>
-                        </div>
-                        <div className="text-center p-4 bg-green-500/10 rounded-xl">
-                          <div className="text-2xl font-bold text-green-400 mb-1">
-                            {qrData.technologyStack.uptime}
-                          </div>
-                          <div className="text-slate-400 text-sm">
-                            System Uptime
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-4">
-                        <div>
-                          <h4 className="text-lg font-semibold text-white mb-3">
-                            QR Libraries
-                          </h4>
-                          <div className="flex flex-wrap gap-2">
-                            {qrData.technologyStack.qrLibraries.map(
-                              (lib, index) => (
-                                <span
-                                  key={index}
-                                  className="px-3 py-1 bg-indigo-500/20 text-indigo-400 rounded-full text-sm"
-                                >
-                                  {lib}
-                                </span>
-                              )
-                            )}
-                          </div>
-                        </div>
-
-                        <div>
-                          <h4 className="text-lg font-semibold text-white mb-3">
-                            Security Features
-                          </h4>
+                          <p className="text-slate-300 mb-4">
+                            {tech.description}
+                          </p>
                           <div className="space-y-2">
-                            {qrData.technologyStack.securityFeatures.map(
-                              (feature, index) => (
+                            {tech.technologies.map((item, idx) => (
+                              <div
+                                key={idx}
+                                className="flex items-center gap-2 text-sm text-slate-300"
+                              >
                                 <div
-                                  key={index}
-                                  className="flex items-center gap-3 p-3 bg-green-500/10 rounded-xl"
-                                >
-                                  <Shield className="w-4 h-4 text-green-400" />
-                                  <span className="text-slate-300">
-                                    {feature}
-                                  </span>
-                                </div>
-                              )
-                            )}
+                                  className={`w-2 h-2 rounded-full bg-${tech.color}-400`}
+                                />
+                                {item}
+                              </div>
+                            ))}
                           </div>
-                        </div>
-                      </div>
+                        </motion.div>
+                      ))}
                     </div>
                   </div>
 
-                  {/* Performance Optimization */}
-                  <div className="bg-gradient-to-br from-slate-800/80 via-emerald-900/20 to-slate-800/80 backdrop-blur-xl rounded-3xl border-2 border-emerald-500/30 p-8 shadow-2xl">
-                    <h3 className="text-2xl font-bold text-white mb-6 flex items-center gap-3">
-                      <CloudLightning className="w-6 h-6 text-emerald-400" />
-                      Performance & Optimization
-                    </h3>
-
-                    <div className="space-y-6">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="text-center p-4 bg-emerald-500/10 rounded-xl">
-                          <Zap className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
-                          <div className="text-xl font-bold text-emerald-400">
-                            {qrData.userExperience.loadTime}
-                          </div>
-                          <div className="text-slate-400 text-sm">
-                            Load Time
-                          </div>
-                        </div>
-                        <div className="text-center p-4 bg-blue-500/10 rounded-xl">
-                          <Smartphone className="w-6 h-6 text-blue-400 mx-auto mb-2" />
-                          <div className="text-xl font-bold text-blue-400">
-                            {qrData.userExperience.mobileOptimization}
-                          </div>
-                          <div className="text-slate-400 text-sm">
-                            Mobile Optimized
-                          </div>
-                        </div>
-                        <div className="text-center p-4 bg-purple-500/10 rounded-xl">
-                          <Eye className="w-6 h-6 text-purple-400 mx-auto mb-2" />
-                          <div className="text-xl font-bold text-purple-400">
-                            {qrData.userExperience.accessibilityScore}
-                          </div>
-                          <div className="text-slate-400 text-sm">
-                            Accessibility Score
-                          </div>
-                        </div>
-                        <div className="text-center p-4 bg-amber-500/10 rounded-xl">
-                          <Wifi className="w-6 h-6 text-amber-400 mx-auto mb-2" />
-                          <div className="text-xl font-bold text-amber-400">
-                            {qrData.scannerOverview.offlineCapability}
-                          </div>
-                          <div className="text-slate-400 text-sm">
-                            Offline Support
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl">
-                          <span className="text-slate-300">
-                            Camera Integration:
-                          </span>
-                          <span className="text-emerald-400 font-bold">
-                            {qrData.technologyStack.cameraIntegration}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl">
-                          <span className="text-slate-300">
-                            Blockchain Integration:
-                          </span>
-                          <span className="text-purple-400 font-bold">
-                            {qrData.technologyStack.blockchainIntegration}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl">
-                          <span className="text-slate-300">
-                            Performance Optimization:
-                          </span>
-                          <span className="text-blue-400 font-bold">
-                            {qrData.technologyStack.performanceOptimization}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center p-3 bg-slate-700/30 rounded-xl">
-                          <span className="text-slate-300">
-                            Offline Support:
-                          </span>
-                          <span className="text-cyan-400 font-bold">
-                            {qrData.technologyStack.offlineSupport}
-                          </span>
-                        </div>
-                      </div>
+                  {/* System Architecture */}
+                  <div className="bg-gradient-to-br from-slate-800/80 via-blue-900/20 to-slate-800/80 backdrop-blur-xl rounded-3xl border-2 border-blue-500/30 p-8 shadow-2xl">
+                    <h4 className="text-2xl font-bold text-white mb-6 flex items-center gap-3">
+                      <Layers className="w-6 h-6 text-blue-400" />
+                      System Architecture
+                    </h4>
+                    <div className="relative h-80">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={qrData.technologyMetrics.performance}>
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="#374151"
+                            opacity={0.3}
+                          />
+                          <XAxis dataKey="month" stroke="#9CA3AF" />
+                          <YAxis stroke="#9CA3AF" />
+                          <Tooltip content={<CustomTooltip />} />
+                          <Legend />
+                          <Line
+                            type="monotone"
+                            dataKey="throughput"
+                            name="System Throughput (scans/s)"
+                            stroke="#6366F1"
+                            strokeWidth={3}
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey="latency"
+                            name="Latency (ms)"
+                            stroke="#10B981"
+                            strokeWidth={3}
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
                     </div>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
-
-            {/* Quick Actions Bar */}
-            <div className="flex flex-wrap justify-center gap-6 mt-16">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                className="flex items-center gap-3 px-8 py-4 bg-indigo-600/80 hover:bg-indigo-600 border border-indigo-500/50 rounded-2xl text-white font-semibold transition-all shadow-lg"
-              >
-                <RefreshCw className="w-5 h-5" />
-                Refresh Scanner
-              </motion.button>
-
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                className="flex items-center gap-3 px-8 py-4 bg-emerald-600/80 hover:bg-emerald-600 border border-emerald-500/50 rounded-2xl text-white font-semibold transition-all shadow-lg"
-              >
-                <Download className="w-5 h-5" />
-                Export Scan History
-              </motion.button>
-
-              <motion.button
-                onClick={simulateScan}
-                whileHover={{ scale: 1.05 }}
-                className="flex items-center gap-3 px-8 py-4 bg-purple-600/80 hover:bg-purple-600 border border-purple-500/50 rounded-2xl text-white font-semibold transition-all shadow-lg"
-              >
-                <QrCode className="w-5 h-5" />
-                Demo Scan
-              </motion.button>
-
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                className="flex items-center gap-3 px-8 py-4 bg-slate-700/80 hover:bg-slate-600/80 border border-slate-600/50 rounded-2xl text-white font-semibold transition-all shadow-lg"
-              >
-                <Settings className="w-5 h-5" />
-                Scanner Settings
-              </motion.button>
-            </div>
           </div>
         </section>
 
-        {/* Call to Action */}
-        <section className="py-24 relative">
-          <div className="absolute inset-0 z-0 opacity-50">
-            <Aurora
-              colorStops={["#6366F1", "#4F46E5", "#8B5CF6", "#7C3AED"]}
-              amplitude={0.9}
-              blend={0.4}
-            />
-          </div>
+        {/* Floating Action Buttons */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="fixed bottom-8 right-8 flex flex-col gap-4 z-50"
+        >
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={startCamera}
+            className="p-4 bg-indigo-600 rounded-full shadow-lg shadow-indigo-500/50"
+          >
+            <Camera className="w-6 h-6 text-white" />
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={() => fileInputRef.current?.click()}
+            className="p-4 bg-purple-600 rounded-full shadow-lg shadow-purple-500/50"
+          >
+            <Upload className="w-6 h-6 text-white" />
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={simulateScan}
+            className="p-4 bg-cyan-600 rounded-full shadow-lg shadow-cyan-500/50"
+          >
+            <Eye className="w-6 h-6 text-white" />
+          </motion.button>
+        </motion.div>
 
-          <div className="container mx-auto px-6 relative z-10 text-center">
-            <BlurText
-              text="QR Scanner Excellence"
-              delay={100}
-              animateBy="words"
-              direction="top"
-              className="text-5xl md:text-7xl font-bold mb-8"
-            />
-
-            <p className="text-2xl text-slate-300 mb-16 max-w-4xl mx-auto leading-relaxed">
-              Experience the most advanced QR code scanning system for Ayurvedic
-              products. Instant blockchain verification, comprehensive fraud
-              detection, real-time authentication, and complete supply chain
-              transparency with 99.7% verification success rate in just 0.8
-              seconds.
-            </p>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-5xl mx-auto mb-16">
-              {[
-                {
-                  label: "Daily Scans",
-                  value: realTimeData.dailyScans.toLocaleString(),
-                  icon: <QrCode className="w-8 h-8" />,
-                },
-                {
-                  label: "Verification Success",
-                  value: realTimeData.verificationSuccess,
-                  icon: <CheckCircle2 className="w-8 h-8" />,
-                },
-                {
-                  label: "Scan Speed",
-                  value: realTimeData.averageScanTime,
-                  icon: <Zap className="w-8 h-8" />,
-                },
-                {
-                  label: "Security Level",
-                  value: "Military Grade",
-                  icon: <Shield className="w-8 h-8" />,
-                },
-              ].map((stat, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="text-center p-6 bg-gradient-to-br from-indigo-800/40 to-purple-800/40 rounded-3xl border border-indigo-500/30"
-                >
-                  <div className="text-indigo-400 mb-4 flex justify-center">
-                    {stat.icon}
-                  </div>
-                  <div className="text-3xl font-bold text-indigo-300 mb-2">
-                    {stat.value}
-                  </div>
-                  <div className="text-slate-400">{stat.label}</div>
-                </motion.div>
-              ))}
-            </div>
-
-            <div className="flex flex-col lg:flex-row gap-8 justify-center items-center">
-              <motion.button
-                onClick={simulateScan}
-                whileHover={{ scale: 1.05, y: -3 }}
-                className="px-16 py-6 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 rounded-3xl font-bold text-white text-xl shadow-2xl shadow-indigo-500/50 hover:shadow-indigo-500/70 transition-all flex items-center gap-4"
-              >
-                <QrCode className="w-7 h-7" />
-                Scan Product Now
-              </motion.button>
-
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                className="px-16 py-6 border-2 border-slate-600 hover:border-indigo-500 bg-slate-800/60 hover:bg-slate-700/80 rounded-3xl font-bold text-white text-xl backdrop-blur-sm transition-all flex items-center gap-4"
-              >
-                <Eye className="w-7 h-7" />
-                View Scan Analytics
-              </motion.button>
-            </div>
-
-            {/* Updated Footer Statistics */}
-            <div className="mt-20 p-8 bg-gradient-to-r from-slate-800/60 via-indigo-900/30 to-slate-800/60 backdrop-blur-xl rounded-3xl border border-indigo-500/20 max-w-6xl mx-auto">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-                <div>
-                  <div className="text-3xl font-bold text-indigo-400 mb-2">
-                    {realTimeData.totalScans.toLocaleString()}
-                  </div>
-                  <div className="text-slate-400">Total Scans Completed</div>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-purple-400 mb-2">
-                    {realTimeData.authenticProducts.toLocaleString()}
-                  </div>
-                  <div className="text-slate-400">
-                    Authentic Products Verified
-                  </div>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-cyan-400 mb-2">
-                    {qrData.fraudDetection.totalCounterfeits}
-                  </div>
-                  <div className="text-slate-400">Counterfeits Detected</div>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-green-400 mb-2">
-                    2025-09-09 21:40:43
-                  </div>
-                  <div className="text-slate-400">Last System Update</div>
-                </div>
-              </div>
-              <div className="mt-6 text-center">
-                <span className="text-slate-400">Powered by</span>
-                <span className="text-indigo-400 font-bold ml-2">
-                  Advanced QR Recognition Technology
-                </span>
-                <span className="text-slate-400 mx-2">•</span>
-                <span className="text-purple-400 font-bold">
-                  Blockchain Verification Network
-                </span>
-                <span className="text-slate-400 mx-2">•</span>
-                <span className="text-cyan-400 font-bold">
-                  User: vkhare2909
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* Floating Orb Animation */}
+        <div className="fixed inset-0 pointer-events-none z-0">
+          <Orb
+            color="#6366F1"
+            size={120}
+            opacity={0.3}
+            blur={20}
+            speed={0.5}
+            initialX={0.2}
+            initialY={0.8}
+          />
+          <Orb
+            color="#8B5CF6"
+            size={80}
+            opacity={0.2}
+            blur={15}
+            speed={0.3}
+            initialX={0.8}
+            initialY={0.3}
+          />
+          <Orb
+            color="#10B981"
+            size={100}
+            opacity={0.25}
+            blur={18}
+            speed={0.4}
+            initialX={0.5}
+            initialY={0.5}
+          />
+        </div>
       </div>
     </Layout>
   );
