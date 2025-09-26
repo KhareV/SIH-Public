@@ -26,6 +26,16 @@ export interface TraceEmailData {
   qualityParameters?: Record<string, any>;
   blockchainHash?: string;
   qrCodeUrl?: string;
+  // IPFS and ZKP fields
+  ipfsHash?: string;
+  ipfsGatewayUrl?: string;
+  qrCodeDataUrl?: string;
+  zkpSummary?: {
+    geoVerified: boolean;
+    speciesVerified: boolean;
+    qualityVerified: boolean;
+    totalVerifications: number;
+  };
 }
 
 export interface VerificationEmailData {
@@ -370,6 +380,26 @@ export const generateTraceSubmissionEmail = (data: TraceEmailData) => {
                     `
                         : ""
                     }
+                    ${
+                      data.ipfsHash
+                        ? `
+                    <div class="detail-item">
+                        <span class="detail-label">IPFS Hash</span>
+                        <span class="detail-value" style="font-family: monospace; font-size: 12px;">${data.ipfsHash}</span>
+                    </div>
+                    `
+                        : ""
+                    }
+                    ${
+                      data.zkpSummary && data.zkpSummary.totalVerifications > 0
+                        ? `
+                    <div class="detail-item">
+                        <span class="detail-label">ZKP Verifications</span>
+                        <span class="detail-value">${data.zkpSummary.totalVerifications}/3 completed</span>
+                    </div>
+                    `
+                        : ""
+                    }
                 </div>
                 ${
                   description
@@ -413,6 +443,85 @@ export const generateTraceSubmissionEmail = (data: TraceEmailData) => {
                 <p style="margin: 15px 0 0 0; font-size: 14px; color: #6a737d; text-align: center;">
                     <strong>Note:</strong> High-resolution images are attached to this email for your records.
                 </p>
+            </div>
+            `
+                : ""
+            }
+            
+            ${
+              data.ipfsGatewayUrl
+                ? `
+            <div class="trace-details">
+                <h3>
+                    🌐 IPFS Verification Portal
+                </h3>
+                <div style="text-align: center; margin: 20px 0;">
+                    <p style="margin-bottom: 15px; color: #4a5568;">
+                        <strong>Access your ZKP verification results stored on IPFS:</strong>
+                    </p>
+                    ${
+                      data.qrCodeDataUrl
+                        ? `
+                    <div style="display: inline-block; padding: 20px; background: linear-gradient(135deg, #f0fdf4 0%, #e6fffa 100%); border-radius: 16px; border: 3px solid #10B981; margin-bottom: 15px;">
+                        <img src="cid:ipfs-qr-code" alt="IPFS QR Code" style="width: 200px; height: 200px; border-radius: 8px; display: block;">
+                        <p style="margin: 10px 0 0 0; font-size: 12px; color: #6b7280;">Scan with your phone camera</p>
+                    </div>
+                    `
+                        : ""
+                    }
+                    <div style="margin-top: 15px; padding: 20px; background: linear-gradient(135deg, #10B981 0%, #059669 100%); border-radius: 12px; text-align: center;">
+                        <p style="margin: 0 0 10px 0; font-size: 16px; color: white; font-weight: bold;">
+                            🔗 Click to View Verification Results
+                        </p>
+                        <a href="${
+                          data.ipfsGatewayUrl
+                        }" style="display: inline-block; padding: 12px 24px; background: white; color: #059669; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 14px; margin: 5px 0;">
+                            Open IPFS Verification Portal
+                        </a>
+                        <p style="margin: 10px 0 0 0; font-family: monospace; font-size: 11px; color: rgba(255,255,255,0.8); word-break: break-all; line-height: 1.4;">
+                            ${data.ipfsGatewayUrl}
+                        </p>
+                    </div>
+                    ${
+                      data.zkpSummary && data.zkpSummary.totalVerifications > 0
+                        ? `
+                    <div style="margin-top: 15px; padding: 15px; background: linear-gradient(135deg, #ede9fe 0%, #f3e8ff 100%); border-radius: 8px; border-left: 4px solid #8b5cf6;">
+                        <h4 style="margin: 0 0 10px 0; color: #2d3748; font-size: 16px;">🔒 ZKP Verifications Included</h4>
+                        <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;">
+                            ${
+                              data.zkpSummary.geoVerified
+                                ? '<div style="display: flex; align-items: center; gap: 5px;"><span style="color: #10B981;">🌍</span><span style="color: #4a5568; font-size: 14px;">Geographic</span></div>'
+                                : ""
+                            }
+                            ${
+                              data.zkpSummary.speciesVerified
+                                ? '<div style="display: flex; align-items: center; gap: 5px;"><span style="color: #10B981;">🌿</span><span style="color: #4a5568; font-size: 14px;">Species</span></div>'
+                                : ""
+                            }
+                            ${
+                              data.zkpSummary.qualityVerified
+                                ? '<div style="display: flex; align-items: center; gap: 5px;"><span style="color: #10B981;">⭐</span><span style="color: #4a5568; font-size: 14px;">Quality</span></div>'
+                                : ""
+                            }
+                        </div>
+                    </div>
+                    `
+                        : ""
+                    }
+                </div>
+                <div style="margin-top: 20px; padding: 15px; background: #fef3cd; border-radius: 8px; border-left: 4px solid #f59e0b;">
+                    <h4 style="margin: 0 0 8px 0; color: #92400e; font-size: 14px;">📱 How to Use:</h4>
+                    <ul style="margin: 0; padding-left: 20px; color: #92400e; font-size: 13px;">
+                        <li>Click the button above to view verification results</li>
+                        ${
+                          data.qrCodeDataUrl
+                            ? "<li>Or scan the QR code with your smartphone camera</li>"
+                            : ""
+                        }
+                        <li>Share this link with stakeholders for verification</li>
+                        <li>Data is permanently stored and immutable on IPFS</li>
+                    </ul>
+                </div>
             </div>
             `
                 : ""
@@ -480,6 +589,12 @@ Trace Details:
 - Status: Under Review
 ${data.imageCount ? `- Images Attached: ${data.imageCount} product images` : ""}
 ${data.blockchainHash ? `- Blockchain Hash: ${data.blockchainHash}` : ""}
+${data.ipfsHash ? `- IPFS Hash: ${data.ipfsHash}` : ""}
+${
+  data.zkpSummary && data.zkpSummary.totalVerifications > 0
+    ? `- ZKP Verifications: ${data.zkpSummary.totalVerifications}/3 completed`
+    : ""
+}
 
 ${description ? `Description: ${description}` : ""}
 
@@ -488,6 +603,31 @@ ${
     ? `Product Images: ${
         data.imageCount || data.cloudinaryUrls.length
       } high-resolution images are attached to this email for your records.`
+    : ""
+}
+
+${
+  data.ipfsGatewayUrl
+    ? `
+IPFS Verification Portal:
+Your ZKP verification results are stored on IPFS and can be accessed via:
+${data.ipfsGatewayUrl}
+
+This link provides immutable access to your verification data including:
+${
+  data.zkpSummary?.geoVerified
+    ? "- Geographic verification (Zone-based proof)"
+    : ""
+}
+${
+  data.zkpSummary?.speciesVerified ? "- Species verification (AI-enhanced)" : ""
+}
+${
+  data.zkpSummary?.qualityVerified ? "- Quality verification (Score-based)" : ""
+}
+
+You can share this link with stakeholders for transparent verification.
+`
     : ""
 }
 

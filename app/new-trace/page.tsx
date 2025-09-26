@@ -11,6 +11,8 @@ import Orb from "../components/ui/Orb";
 import { useGeographicProof } from "../../hooks/useGeographicProof";
 import { useSpeciesProof } from "../../hooks/useSpeciesProof";
 import { useQualityProof } from "../../hooks/useQualityProof";
+import { SmartContractPanel } from "../components/SmartContractPanel";
+import { useTraceSmartContract } from "../../hooks/useTraceSmartContract";
 import {
   LineChart,
   Line,
@@ -1131,9 +1133,109 @@ const NewTracePage = () => {
         qualityParameters: formData.qualityParameters,
         blockchainHash: result.data.blockchainHash,
         qrCodeUrl: result.data.qrCodeUrl,
+        // Add IPFS data if available (will be updated later)
+        ipfsHash: null,
+        ipfsGatewayUrl: null,
+        qrCodeDataUrl: null,
+        zkpSummary: {
+          geoVerified: formData.geoVerified || false,
+          speciesVerified: formData.speciesVerified || false,
+          qualityVerified: formData.qualityVerified || false,
+          totalVerifications: [
+            formData.geoVerified,
+            formData.speciesVerified,
+            formData.qualityVerified,
+          ].filter(Boolean).length,
+        },
       };
 
-      // Send email notification
+      // Upload ZKP results to IPFS first (always upload for QR code generation)
+      if (true) {
+        // Always upload to IPFS for QR code generation
+        try {
+          console.log(
+            "🌐 Uploading ZKP results to IPFS before sending email..."
+          );
+          const ipfsResponse = await fetch("/api/upload-zkp-ipfs", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              traceId: traceId,
+              geoVerification: formData.geoVerified
+                ? {
+                    verified: formData.geoVerified,
+                    zoneId: formData.zoneId,
+                    coordinates: formData.coordinates,
+                    aiEnhanced: geoVerificationResult?.aiEnhanced,
+                    aiConfidence: geoVerificationResult?.aiConfidence,
+                  }
+                : null,
+              speciesVerification: formData.speciesVerified
+                ? {
+                    verified: formData.speciesVerified,
+                    species: formData.verifiedSpecies,
+                    confidence: formData.speciesConfidence,
+                    enhancedData: speciesVerificationResult?.enhancedData,
+                  }
+                : null,
+              qualityVerification: formData.qualityVerified
+                ? {
+                    verified: formData.qualityVerified,
+                    score: formData.qualityScore,
+                    aiEnhanced: qualityVerificationResult?.aiEnhanced,
+                    aiScore: qualityVerificationResult?.aiScore,
+                  }
+                : null,
+              metadata: {
+                productName: formData.productName,
+                batchSize: formData.batchSize,
+                location: formData.location,
+                supplier: formData.supplier,
+                userName: user.firstName || user.username || "User",
+                userEmail: user.primaryEmailAddress?.emailAddress || "",
+              },
+            }),
+          });
+
+          if (ipfsResponse.ok) {
+            const ipfsResult = await ipfsResponse.json();
+            console.log(
+              "✅ ZKP results uploaded to IPFS before email:",
+              ipfsResult.data
+            );
+
+            // Update email data with IPFS information
+            emailData.ipfsHash = ipfsResult.data.ipfsHash;
+            emailData.ipfsGatewayUrl = ipfsResult.data.gatewayUrl;
+            emailData.qrCodeDataUrl = ipfsResult.data.qrCode?.dataUrl;
+
+            console.log("📧 QR code data for email:", {
+              hasQrCode: !!emailData.qrCodeDataUrl,
+              qrCodeLength: emailData.qrCodeDataUrl?.length,
+              qrCodePreview: emailData.qrCodeDataUrl?.substring(0, 50),
+            });
+          } else {
+            console.warn(
+              "⚠️ IPFS upload failed before email:",
+              await ipfsResponse.text()
+            );
+          }
+        } catch (ipfsError) {
+          console.error("❌ IPFS upload error before email:", ipfsError);
+        }
+      }
+
+      // Send email notification with IPFS data included
+      console.log("📧 Sending email with data:", {
+        hasIpfsGatewayUrl: !!emailData.ipfsGatewayUrl,
+        hasQrCodeDataUrl: !!emailData.qrCodeDataUrl,
+        ipfsGatewayUrl: emailData.ipfsGatewayUrl,
+        qrCodePreview: emailData.qrCodeDataUrl?.substring(0, 50),
+        userEmail: emailData.userEmail,
+      });
+
       const emailResponse = await fetch("/api/send-trace-email", {
         method: "POST",
         headers: {
@@ -1223,6 +1325,72 @@ const NewTracePage = () => {
                   ? `\n\n🔒 ZKP Verifications:\n${zkpSummary.join("\n")}`
                   : "\n\n⚠️ ZKP Verifications: No verifications completed";
 
+              // Upload ZKP results to IPFS if verifications exist
+              let ipfsResult = null;
+              if (zkpSummary.length > 0) {
+                try {
+                  console.log("🌐 Uploading ZKP results to IPFS...");
+                  const ipfsResponse = await fetch("/api/upload-zkp-ipfs", {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      traceId: traceId,
+                      geoVerification: formData.geoVerified
+                        ? {
+                            verified: formData.geoVerified,
+                            zoneId: formData.zoneId,
+                            coordinates: formData.coordinates,
+                            aiEnhanced: geoVerificationResult?.aiEnhanced,
+                            aiConfidence: geoVerificationResult?.aiConfidence,
+                          }
+                        : null,
+                      speciesVerification: formData.speciesVerified
+                        ? {
+                            verified: formData.speciesVerified,
+                            species: formData.verifiedSpecies,
+                            confidence: formData.speciesConfidence,
+                            enhancedData:
+                              speciesVerificationResult?.enhancedData,
+                          }
+                        : null,
+                      qualityVerification: formData.qualityVerified
+                        ? {
+                            verified: formData.qualityVerified,
+                            score: formData.qualityScore,
+                            aiEnhanced: qualityVerificationResult?.aiEnhanced,
+                            aiScore: qualityVerificationResult?.aiScore,
+                          }
+                        : null,
+                      metadata: {
+                        productName: formData.productName,
+                        batchSize: formData.batchSize,
+                        location: formData.location,
+                        supplier: formData.supplier,
+                        userName: user.firstName || user.username || "User",
+                        userEmail: user.primaryEmailAddress?.emailAddress || "",
+                      },
+                    }),
+                  });
+
+                  if (ipfsResponse.ok) {
+                    ipfsResult = await ipfsResponse.json();
+                    console.log(
+                      "✅ ZKP results uploaded to IPFS:",
+                      ipfsResult.data
+                    );
+                  } else {
+                    console.warn(
+                      "⚠️ IPFS upload failed:",
+                      await ipfsResponse.text()
+                    );
+                  }
+                } catch (ipfsError) {
+                  console.error("❌ IPFS upload error:", ipfsError);
+                }
+              }
+
               setEmailStatus({
                 type: "success",
                 message: `🎉 Trace ${traceId} created successfully! Data saved to MongoDB, ${
@@ -1235,6 +1403,12 @@ const NewTracePage = () => {
                   verificationResult.data.verified
                     ? `✅ APPROVED (${verificationResult.data.confidence}% match confidence)`
                     : `❌ REJECTED (${verificationResult.data.confidence}% match confidence)`
+                }${
+                  ipfsResult?.success
+                    ? `\n\n🌐 IPFS Storage: ✅ ZKP results stored on IPFS\nHash: ${ipfsResult.data.ipfsHash}\nGateway: ${ipfsResult.data.gatewayUrl}`
+                    : zkpSummary.length > 0
+                    ? `\n\n🌐 IPFS Storage: ⚠️ Upload failed (ZKP results not stored on IPFS)`
+                    : ""
                 }`,
               });
             } else {
@@ -3200,6 +3374,80 @@ const NewTracePage = () => {
                         <Eye className="w-5 h-5" />
                         Preview
                       </button>
+                    </div>
+
+                    {/* Smart Contract Integration Panel */}
+                    <div className="mt-8">
+                      <SmartContractPanel
+                        traceData={{
+                          traceId: `TR-${Date.now()}-${Math.random()
+                            .toString(36)
+                            .substr(2, 9)}`,
+                          productName: formData.productName,
+                          batchId: formData.batchSize,
+                          location: {
+                            latitude: geolocation?.latitude || 0,
+                            longitude: geolocation?.longitude || 0,
+                            zoneId: geoVerificationResult?.zoneId,
+                            verified: formData.geoVerified || false,
+                          },
+                          quality: {
+                            score: qualityVerificationResult?.score || 0,
+                            verified: formData.qualityVerified || false,
+                            parameters: formData.qualityParameters,
+                          },
+                          species: {
+                            name: formData.verifiedSpecies || "",
+                            verified: formData.speciesVerified || false,
+                            confidence: formData.speciesConfidence || 0,
+                          },
+                          timestamps: {
+                            created: Math.floor(Date.now() / 1000),
+                            verified: Math.floor(Date.now() / 1000),
+                          },
+                        }}
+                        onVerificationComplete={(type, result) => {
+                          console.log(
+                            `${type} verification completed:`,
+                            result
+                          );
+                          // Update form data based on verification result
+                          if (type === "geographic" && result.success) {
+                            setFormData((prev) => ({
+                              ...prev,
+                              geoVerified: true,
+                              zoneId: result.data?.zoneId,
+                            }));
+                            setGeoVerificationResult({
+                              verified: true,
+                              zoneId: result.data?.zoneId || 1,
+                            });
+                          } else if (type === "quality" && result.success) {
+                            setFormData((prev) => ({
+                              ...prev,
+                              qualityVerified: true,
+                              qualityScore: result.data?.qualityScore,
+                            }));
+                          } else if (type === "species" && result.success) {
+                            setFormData((prev) => ({
+                              ...prev,
+                              speciesVerified: true,
+                              verifiedSpecies: result.data?.speciesName,
+                              speciesConfidence: result.data?.confidence,
+                            }));
+                          } else if (
+                            type === "comprehensive" &&
+                            result.success
+                          ) {
+                            setEmailStatus({
+                              type: "success",
+                              message: `🎉 Smart Contract Execution Successful! 
+                              ${result.data?.successfulVerifications}/${result.data?.totalVerifications} verifications completed.
+                              Blockchain Hash: ${result.data?.blockchainHash}`,
+                            });
+                          }
+                        }}
+                      />
                     </div>
 
                     {/* Form Validation Summary */}

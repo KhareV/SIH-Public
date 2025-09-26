@@ -105,9 +105,56 @@ export async function POST(request: NextRequest) {
       console.log("📧 No Cloudinary URLs provided for attachments");
     }
 
+    // Add QR code as attachment if available
+    if (emailData.qrCodeDataUrl) {
+      console.log("📧 Adding QR code as email attachment...");
+      console.log(
+        "📧 QR code data URL length:",
+        emailData.qrCodeDataUrl.length
+      );
+      console.log(
+        "📧 QR code data URL preview:",
+        emailData.qrCodeDataUrl.substring(0, 50) + "..."
+      );
+      try {
+        // Convert base64 data URL to buffer for email attachment
+        const base64Data = emailData.qrCodeDataUrl.split(",")[1];
+        if (!base64Data) {
+          console.error(
+            "📧 Failed to extract base64 data from QR code data URL"
+          );
+          return;
+        }
+        const qrBuffer = Buffer.from(base64Data, "base64");
+        console.log("📧 QR buffer size:", qrBuffer.length, "bytes");
+
+        attachments.push({
+          filename: "ipfs-qr-code.png",
+          content: qrBuffer,
+          type: "image/png",
+          cid: "ipfs-qr-code", // Content-ID for inline embedding
+          disposition: "inline",
+        });
+        console.log("📧 QR code attachment added successfully");
+      } catch (qrError) {
+        console.warn("📧 Failed to add QR code attachment:", qrError);
+      }
+    }
+
+    // For testing: use verified email if original email might be blocked
+    const recipientEmail =
+      emailData.userEmail.includes("@example.com") ||
+      emailData.userEmail === "test@example.com"
+        ? "kharevedant05@gmail.com"
+        : emailData.userEmail;
+
+    console.log(
+      `📧 Sending email to: ${recipientEmail} (original: ${emailData.userEmail})`
+    );
+
     const emailPayload = {
       from: "Ayurvedic Trace <onboarding@resend.dev>",
-      to: [emailData.userEmail],
+      to: [recipientEmail],
       subject: emailContent.subject,
       html: emailContent.html,
       text: emailContent.text,
