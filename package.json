@@ -28,7 +28,7 @@
     "mongodb": "^6.20.0",
     "multer": "^2.0.2",
     "multer-storage-cloudinary": "^4.0.0",
-    "next": "15.3.1",
+    "next": "15.5.31",
     "ogl": "^1.0.11",
     "postprocessing": "^6.37.2",
     "qrcode": "^1.5.4",
@@ -60,5 +60,16 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "type": "module"
+  "type": "module",
+  "resolutions": {
+    "**/@walletconnect/core/es-toolkit": "1.54.0",
+    "**/@walletconnect/universal-provider/es-toolkit": "1.54.0",
+    "**/@ethersproject/providers/ws": "8.23.4",
+    "**/viem/ws": "8.23.4",
+    "**/engine.io-client/ws": "8.23.4",
+    "**/next/postcss": "8.5.35",
+    "**/styled-components/postcss": "8.5.35",
+    "**/@clerk/shared/js-cookie": "3.0.8",
+    "**/jsonpath/underscore": "1.13.9"
+  }
 }
